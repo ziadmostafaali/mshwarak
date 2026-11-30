@@ -928,8 +928,8 @@ const title = (l) => (l.agency === 'METRO' ? 'مترو الخط ' + l.code.slice
 const sn = (i) => { const s = net.stops[i]; return s.name + (s.area && s.kind === 'g' ? ' (قرب ' + s.area + ')' : ''); };
 const mins = (m) => Math.max(1, Math.round(m));
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const state = { from: null, to: null, pick: null, results: [], active: 0, cat: 'fast', all: {} };
-const CATS = [['fast', 'الأسرع', null], ['metro', 'مترو', ['METRO']], ['bus', 'ميني باص / هيئة النقل', ['CTA', 'CTA_M', 'MM']], ['micro', 'ميكروباص', ['P_O_14', 'P_B_8', 'COOP']]];
+const state = { from: null, to: null, pick: null, results: [], active: 0, cat: 'fast', all: {}, walk: null, walkKey: 0 };
+const CATS = [['fast', 'الأسرع', null], ['metro', 'مترو', ['METRO']], ['bus', 'ميني باص / هيئة النقل', ['CTA', 'CTA_M', 'MM']], ['micro', 'ميكروباص', ['P_O_14', 'P_B_8', 'COOP']], ['walk', 'مشي', null]];
 
 const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([30.05, 31.25], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
@@ -944,17 +944,20 @@ function setPlace(which, p) {
 }
 function suggest(which) {
   const box = $(which + '-sug'), q = $(which + '-in').value;
-  state[which] = null; box.innerHTML = '';
+  const had = state[which]; state[which] = null; box.innerHTML = '';
+  if (had || state.results.length || state.walk) clearRoute();
+  $('hint').textContent = q.length >= 2 ? 'اختار مكان من الاقتراحات عشان الطريق يتحسب.' : '';
   const res = net.search(q, 6);
   for (const r of res) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sug';
     b.innerHTML = '<span dir="auto">' + esc(r.label) + '</span><small>' + ({ poi: 'مكان مشهور', area: 'منطقة', metro: 'محطة مترو', stop: 'موقف' }[r.type]) + (r.sub ? ' <bdi>' + esc(r.sub) + '</bdi>' : '') + '</small>';
-    b.onclick = () => { box.innerHTML = ''; setPlace(which, r); };
+    b.onclick = () => { box.innerHTML = ''; $('hint').textContent = ''; setPlace(which, r); };
     box.appendChild(b);
   }
 }
 for (const w of ['from', 'to']) {
   $(w + '-in').addEventListener('input', () => suggest(w));
+  $(w + '-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $(w + '-sug').querySelector('.sug'); if (b) b.click(); e.preventDefault(); } });
   $(w + '-map').onclick = () => { state.pick = w; $('hint').textContent = 'اضغط على الخريطة لتحديد ' + (w === 'from' ? 'البداية (A)' : 'الوصول (B)'); };
 }
 map.on('click', (e) => {
@@ -970,7 +973,8 @@ $('swap').onclick = () => { const f = state.from, t = state.to; setPlace('from',
 
 const gm = (a, b) => 'https://www.google.com/maps/dir/?api=1&origin=' + a.lat + ',' + a.lon + '&destination=' + b.lat + ',' + b.lon + '&travelmode=transit';
 function run() {
-  state.all = {}; for (const [k, , ag] of CATS) state.all[k] = net.plan(state.from, state.to, { allow: ag ? new Set(ag) : null });
+  state.all = {}; for (const [k, , ag] of CATS) if (k !== 'walk') state.all[k] = net.plan(state.from, state.to, { allow: ag ? new Set(ag) : null });
+  state.walk = walkInfo(); state.walkKey++;
   state.cat = 'fast'; state.results = state.all.fast; state.active = 0; render();
   $('gmaps').href = gm(state.from, state.to); $('gmaps').hidden = false;
 }
@@ -995,33 +999,99 @@ function draw(it) {
   it.pois.slice(0, 8).forEach((p) => L.circleMarker([p.lat, p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(p.ar).addTo(layer));
   map.fitBounds(pts, { padding: [30, 30] });
 }
+const CATNOTE = { fast: 'كل أنواع المواصلات مع بعض.', metro: 'مترو بس.', bus: 'أتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'ميكروباص وميني باص تعاونيات بس.', walk: '' };
+function clearRoute() {
+  state.results = []; state.all = {}; state.walk = null; $('results').innerHTML = ''; layer.clearLayers(); $('gmaps').hidden = true;
+  pins.clearLayers();
+  for (const w of ['from', 'to']) if (state[w]) L.circleMarker([state[w].lat, state[w].lon], { radius: 8, color: '#251f21', fillColor: w === 'from' ? '#251f21' : '#2f7d6d', fillOpacity: 1, weight: 2 }).bindTooltip(w === 'from' ? 'A' : 'B', { permanent: true, direction: 'top' }).addTo(pins);
+}
+function segDist(p, a, b) { // metres from point to segment, local flat projection; returns [dist, t]
+  const k = Math.cos(a.lat * Math.PI / 180), X = (q) => [(q.lon - a.lon) * 111320 * k, (q.lat - a.lat) * 110540];
+  const [px, py] = X(p), [bx, by] = X(b), L2 = bx * bx + by * by || 1;
+  const t = Math.max(0, Math.min(1, (px * bx + py * by) / L2));
+  return [Math.hypot(px - t * bx, py - t * by), t];
+}
+function walkInfo() {
+  const a = state.from, b = state.to;
+  const direct = haversine(a.lat, a.lon, b.lat, b.lon), dist = direct * 1.3;
+  const near = [];
+  for (const p of net.pois) { const [d, t] = segDist(p, a, b); if (d <= 400) near.push({ p, d, t }); }
+  near.sort((x, y) => x.t - y.t);
+  return { direct, dist, near };
+}
+async function wikiViews(places) { // real Wikipedia page views, last 30 days (not social media)
+  const ids = places.filter((x) => x.p.wikidata).map((x) => x.p.wikidata);
+  if (!ids.length) return {};
+  const out = {};
+  try {
+    const r = await (await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&sitefilter=enwiki&format=json&origin=*&ids=' + ids.join('|'))).json();
+    const end = new Date(Date.now() - 2 * 864e5), st = new Date(end - 30 * 864e5), f = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
+    await Promise.all(ids.map(async (id) => {
+      const t = r.entities && r.entities[id] && r.entities[id].sitelinks && r.entities[id].sitelinks.enwiki; if (!t) return;
+      try {
+        const j = await (await fetch('https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/' + encodeURIComponent(t.title.replace(/ /g, '_')) + '/daily/' + f(st) + '/' + f(end))).json();
+        out[id] = (j.items || []).reduce((a, x) => a + x.views, 0);
+      } catch (e) { /* no number */ }
+    }));
+  } catch (e) { /* offline or blocked: no numbers */ }
+  return out;
+}
+function renderWalk(out) {
+  const w = state.walk, km = w.dist / 1000, kg = Number(localStorage.getItem('mw-kg')) || 70;
+  const box = document.createElement('div'); box.className = 'card active';
+  const mins = Math.round(w.dist / 80), steps = Math.round(w.dist / 0.75), kcal = Math.round(0.73 * kg * km);
+  box.innerHTML = '<div class="head"><b>مشي من A إلى B</b></div><div class="sub">المسافة حوالي <b>' + (km < 1 ? Math.round(w.dist) + ' متر' : km.toFixed(1) + ' كم') + '</b> (خط مستقيم ' + Math.round(w.direct) + ' متر × 1.3 تقدير للشوارع)</div>' +
+    '<div class="sub">الوقت حوالي <b>' + mins + ' دقيقة</b> (4.8 كم/س)</div><div class="sub">الخطوات حوالي <b>' + steps.toLocaleString('ar-EG') + '</b> خطوة (خطوة 75 سم)</div>' +
+    '<div class="sub">السعرات المحروقة حوالي <b>' + kcal + '</b> سعر، بوزن <input id="kg" type="number" min="30" max="200" value="' + kg + '" style="width:60px"> كجم</div>' +
+    (km > 8 ? '<div class="src">المسافة طويلة، المشي مش عملي غالبًا.</div>' : '') + '<div class="src">كلها تقديرات. مفيش مسار شوارع حقيقي، الخط على الخريطة مستقيم.</div>';
+  out.appendChild(box);
+  box.querySelector('#kg').onchange = (e) => { localStorage.setItem('mw-kg', e.target.value); render(); };
+  const fam = document.createElement('div'); fam.className = 'card';
+  fam.innerHTML = '<b>أماكن مشهورة على طريقك (لحد 400 متر من الخط)</b>' + (w.near.length ? '<ol>' + w.near.slice(0, 8).map((x) => '<li>' + esc(x.p.ar) + ' <span class="src">(حوالي ' + Math.round(x.d) + ' متر من الطريق)</span></li>').join('') + '</ol>' : '<div class="sub">مفيش أماكن مشهورة في بياناتنا قريبة من الخط ده.</div>');
+  out.appendChild(fam);
+  const tr = document.createElement('div'); tr.className = 'card'; tr.id = 'trend';
+  tr.innerHTML = '<b>أماكن بتتشاف كتير</b><div class="sub">بنجيب عدد مشاهدات صفحة المكان على ويكيبيديا آخر 30 يوم (مصدر حقيقي). مش مشاهدات سوشيال ميديا، ومفيش مصدر مجاني ليها، فمنخترعش أرقام.</div><div id="trend-body" class="sub">بيحمل...</div>';
+  out.appendChild(tr);
+  const key = state.walkKey;
+  wikiViews(w.near.slice(0, 8)).then((v) => {
+    if (state.walkKey !== key || !document.getElementById('trend-body')) return;
+    const rows = w.near.filter((x) => v[x.p.wikidata] != null).sort((a, b) => v[b.p.wikidata] - v[a.p.wikidata]);
+    document.getElementById('trend-body').innerHTML = rows.length ? '<ol>' + rows.map((x) => '<li>' + esc(x.p.ar) + ' <b>' + v[x.p.wikidata].toLocaleString('ar-EG') + '</b> مشاهدة</li>').join('') + '</ol>' : 'مفيش أرقام متاحة دلوقتي للأماكن دي (الأرقام محتاجة إنترنت).';
+  });
+}
+function drawWalk() {
+  layer.clearLayers(); const w = state.walk;
+  L.polyline([[state.from.lat, state.from.lon], [state.to.lat, state.to.lon]], { color: '#585254', weight: 4, dashArray: '6 6' }).addTo(layer);
+  w.near.slice(0, 8).forEach((x) => L.circleMarker([x.p.lat, x.p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(x.p.ar).addTo(layer));
+  map.fitBounds([[state.from.lat, state.from.lon], [state.to.lat, state.to.lon]], { padding: [30, 30] });
+}
 function render() {
   const out = $('results'); out.innerHTML = '';
   const tabs = document.createElement('div'); tabs.className = 'rtabs';
   for (const [k, name] of CATS) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rt' + (k === state.cat ? ' on' : '');
-    b.textContent = name + ' (' + (state.all[k] || []).length + ')';
-    b.onclick = () => { state.cat = k; state.results = state.all[k]; state.active = 0; render(); };
+    b.textContent = k === 'walk' ? name : name + ' (' + (state.all[k] || []).length + ')';
+    b.onclick = () => { state.cat = k; state.results = state.all[k] || []; state.active = 0; render(); };
     tabs.appendChild(b);
   }
   out.appendChild(tabs);
-  const catNote = { fast: '', metro: 'رحلات بالمترو بس (من غير ميكروباص أو أتوبيس).', bus: 'رحلات بأتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'رحلات بميكروباص وميني باص تعاونيات بس.' }[state.cat];
-  if (catNote) { const n = document.createElement('div'); n.className = 'src'; n.textContent = catNote; out.appendChild(n); }
-  if (!state.results.length) { if (state.cat !== 'fast') { const m = document.createElement('div'); m.className = 'card warn'; m.textContent = 'مفيش طريق بالنوع ده بين النقطتين في البيانات. جرب تبويب تاني.'; out.appendChild(m); layer.clearLayers(); return; } out.insertAdjacentHTML('beforeend', '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. تقدر تجرب زرار Google Maps أو تضيف الخط من تبويب "ضيف خط".</div>'); layer.clearLayers(); return; }
+  if (CATNOTE[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = CATNOTE[state.cat]; out.appendChild(n); }
+  if (state.cat === 'walk') { renderWalk(out); drawWalk(); return; }
+  if (!state.results.length) {
+    out.insertAdjacentHTML('beforeend', state.cat === 'fast' ? '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. جرب تبويب مشي أو زرار Google Maps أو ضيف الخط من تبويب "ضيف خط".</div>' : '<div class="card warn">مفيش طريق بالنوع ده بين النقطتين في البيانات. جرب تبويب تاني.</div>');
+    layer.clearLayers(); return;
+  }
   state.results.forEach((it, i) => {
-    const walk = it.legs.filter((l) => l.type === 'walk').reduce((a, l) => a + l.dist, 0) * 1.3;
     const d = document.createElement('div'); d.className = 'card' + (i === state.active ? ' active' : '');
-    d.innerHTML = '<div class="head"><b>' + (i + 1) + '. حوالي ' + mins(it.minutes) + ' دقيقة</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? 'الأسرع' : 'الأسرع في التبويب') + '</span>' : '') + '</div><div class="sub">' +
-      (it.rides === 0 ? 'مشي بس' : it.rides === 1 ? 'ركوب واحد من غير تغيير' : it.rides + ' ركوبات، تغيير ' + (it.rides - 1)) + '، مشي حوالي ' + Math.round(walk) + ' متر</div><ol>' +
-      it.legs.filter((l) => l.type === 'ride' || l.dist > 40).map((l) => l.type === 'ride'
-        ? '<li><b>' + esc(title(l)) + '</b><div class="sub">اركب من <bdi>' + esc(sn(l.from)) + '</bdi> وانزل عند <bdi>' + esc(sn(l.to)) + '</bdi></div><div class="sub">' + l.nStops + ' محطة، حوالي ' + mins(l.minutes) + ' دقيقة ركوب، العربية كل حوالي ' + l.headway.min + ' دقيقة' + (l.headway.estimated ? ' (تقدير)' : ' (من البيانات)') + '</div>' + (l.headway.min >= 30 ? '<div class="src">الخط ده نادر حسب البيانات.</div>' : '') + '<div class="src">' + (l.src === 'osm' ? 'المصدر: OpenStreetMap (الوقت تقديري)' : 'المصدر: Transport for Cairo، بيانات 2019') + '</div>' + (l.landmarks.length ? '<div class="sub">قريب من الطريق: ' + esc(l.landmarks.slice(0, 3).map((p) => p.ar).join('، ')) + '</div>' : '') + '</li>'
-        : '<li class="walk">امشي حوالي ' + Math.round(l.dist * 1.3) + ' متر (' + mins(l.minutes) + ' دقيقة)' + (l.toDest ? ' للوصول' : l.fromOrigin ? ' للموقف' : ' للمحطة اللي بعدها') + '</li>').join('') + '</ol>';
+    const rides = it.legs.filter((l) => l.type === 'ride');
+    d.innerHTML = '<div class="head"><b>' + (i + 1) + '. حوالي ' + mins(it.minutes) + ' دقيقة</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? 'الأسرع' : 'الأسرع في التبويب') + '</span>' : '') + '</div>' +
+      (rides.length ? '<ol>' + rides.map((l) => '<li><b>' + esc(title(l)) + '</b><div class="sub">اركب من <bdi>' + esc(sn(l.from)) + '</bdi></div><div class="sub">وانزل عند <bdi>' + esc(sn(l.to)) + '</bdi> <span class="src">(' + l.nStops + ' محطة)</span></div></li>').join('') + '</ol>' : '<div class="sub">مشي بس، شوف تبويب مشي.</div>');
     d.onclick = () => { state.active = i; render(); };
     out.appendChild(d);
   });
   draw(state.results[state.active]);
   const note = document.createElement('div'); note.className = 'src';
-  note.textContent = 'الأوقات تقديرية: مشي + انتظار (نص الفاصل بين العربيات) + ركوب. مفيش أسعار ولا زحمة. بيانات الميكروباص من 2019.'; out.appendChild(note);
+  note.textContent = 'الوقت الكلي تقديري (مشي + انتظار + ركوب). بيانات الميكروباص والأتوبيس من 2019. مفيش أسعار.'; out.appendChild(note);
 }
 
 // tabs
