@@ -671,6 +671,8 @@ button.sm{border:1px solid #d9d6d6;background:#fff;border-radius:4px;padding:8px
 .head{display:flex;justify-content:space-between}.ok{color:#2f7d6d;font-weight:600}.sub{color:#585254;font-size:14px}.src{color:#585254;font-size:12px}ol{padding-inline-start:20px}li{margin:8px 0}li.walk{color:#585254}
 a.btn{display:inline-block;border:1px solid #2f7d6d;color:#2f7d6d;border-radius:4px;padding:9px 12px;text-decoration:none;margin:6px 0}
 #hint{color:#b5651d;font-size:13px;min-height:18px}
+
+.rtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.rt{white-space:nowrap;border:1px solid #ccc;background:#fff;border-radius:18px;padding:8px 12px;font:inherit}.rt.on{background:#251f21;color:#fff;border-color:#251f21}
 </style></head><body>
 <header><h1>مشوارك</h1><span class="src">نسخة تجريبية</span></header>
 <nav><button data-tab="map" class="on">دوّر</button><button data-tab="add">ضيف خط</button><button data-tab="about">البيانات</button></nav>
@@ -731,11 +733,19 @@ const ALIASES = {
   'الاهرام': 'Ahram', 'الاهرامات': 'Pyramids', 'البساتين': 'Basateen', 'غمره': 'Ghamra', 'العباسيه': 'Abaseyya',
 };
 
+// Word-for-word Arabic for common English words in stop names (display only, original English kept as sub text).
+const WORDS = { 'Railway Station': 'محطة السكة الحديد', 'Station': 'محطة', 'Square': 'ميدان', 'Mosque': 'مسجد', 'St': 'شارع', 'Street': 'شارع', 'University': 'جامعة', 'Hospital': 'مستشفى', 'Bridge': 'كوبري', 'Club': 'نادي', 'Sporting Club': 'النادي الرياضي', 'Language Schools': 'مدارس اللغات', 'Extension': 'امتداد', 'Northside': 'الجهة الشمالية', 'Southside': 'الجهة الجنوبية' };
+function arabize(en) {
+  let t = ' ' + en + ' ';
+  for (const [a, b] of Object.entries(ALIASES)) t = t.replace(new RegExp('(?<![A-Za-z])' + b + '(?![A-Za-z])', 'g'), ' ' + a.replace(/(^|\s)(?=\S)/g, '$1') + ' ');
+  for (const [a, b] of Object.entries(WORDS).sort((x, y) => y[0].length - x[0].length)) t = t.replace(new RegExp('(?<![A-Za-z])' + a + '(?![A-Za-z])', 'g'), ' ' + b + ' ');
+  return t.replace(/\s+/g, ' ').trim();
+}
 class Network {
   constructor(data) {
     this.data = data;
     this.areas = data.areas || [];
-    this.stops = data.stops.map((s, i) => ({ i, name: s[0], lat: s[1], lon: s[2], kind: s[3], area: s[4] >= 0 && this.areas[s[4]] ? this.areas[s[4]][0] : '' }));
+    this.stops = data.stops.map((s, i) => ({ i, name: s[0], lat: s[1], lon: s[2], kind: s[3], area: s[4] >= 0 && this.areas[s[4]] ? this.areas[s[4]][0] : '', areaEn: s[4] >= 0 && this.areas[s[4]] ? this.areas[s[4]][1] : '' }));
     this.patterns = data.patterns;
     this.pois = data.pois.map((p, i) => ({ i, ar: p[0], en: p[1], lat: p[2], lon: p[3], wikidata: p[4] }));
     this.CELL = 0.004;
@@ -770,19 +780,23 @@ class Network {
       if (!byName.has(s.name)) byName.set(s.name, []);
       byName.get(s.name).push(s);
     }
-    const items = [];
+    const items = [], isAr = (t) => /[\u0600-\u06ff]/.test(t);
+    const split = (name) => { const m = name.split(' / '); if (m.length === 2) return [m[0], m[1]]; return isAr(name) ? [name, ''] : ['', name]; };
     for (const [name, list] of byName) {
       const lat = list.reduce((a, s) => a + s.lat, 0) / list.length, lon = list.reduce((a, s) => a + s.lon, 0) / list.length;
-      items.push({ type: list[0].kind === 'm' ? 'metro' : 'stop', label: name, sub: list[0].area ? 'قرب ' + list[0].area : '', lat, lon, n: normalizeArabic(name + ' ' + (list[0].area || '')) });
+      const [ar, en] = split(name), s0 = list[0];
+      items.push({ type: s0.kind === 'm' ? 'metro' : 'stop', ar, en, areaAr: s0.area, areaEn: s0.areaEn, lat, lon, n: normalizeArabic(name + ' ' + s0.area + ' ' + s0.areaEn) });
     }
-    for (const a of this.areas) items.push({ type: 'area', label: a[0], sub: a[1], lat: a[2], lon: a[3], n: normalizeArabic(a[0] + ' ' + a[1]) });
-    for (const p of this.pois) items.push({ type: 'poi', label: p.ar && !/^[A-Za-z]/.test(p.ar) ? p.ar : p.en || p.ar, sub: p.en, lat: p.lat, lon: p.lon, n: normalizeArabic(p.ar + ' ' + p.en) });
+    for (const a of this.areas) items.push({ type: 'area', ar: a[0], en: a[1], areaAr: '', areaEn: '', lat: a[2], lon: a[3], n: normalizeArabic(a[0] + ' ' + a[1]) });
+    for (const p of this.pois) { const ar = p.ar && isAr(p.ar) ? p.ar : '', en = p.en || (p.ar && !isAr(p.ar) ? p.ar : ''); items.push({ type: 'poi', ar, en, areaAr: '', areaEn: '', lat: p.lat, lon: p.lon, n: normalizeArabic(p.ar + ' ' + p.en) }); }
     return items;
   }
   search(query, limit = 8) {
     const q = normalizeArabic(query);
     if (q.length < 2) return [];
+    const lang = /[\u0600-\u06ff]/.test(query) ? 'ar' : 'en';
     const terms = [q];
+    if (q.includes('رمسيس')) terms.push('shohadaa');
     for (const [ar, en] of Object.entries(ALIASES)) if (q.includes(normalizeArabic(ar))) terms.push(normalizeArabic(en));
     const scored = [];
     for (const it of this.searchIndex) {
@@ -793,11 +807,13 @@ class Network {
         else if (idx > 0) score = Math.max(score, it.n[idx - 1] === ' ' ? 2 : 1);
       }
       if (score < 0) continue;
-      const rank = (it.type === 'area' ? 1.5 : it.type === 'poi' ? 1 : 0) + (it.type === 'metro' ? 0.5 : 0);
+      const rank = (it[lang] ? 2.5 : 0) + (it.type === 'area' ? 1.5 : it.type === 'poi' ? 1 : 0) + (it.type === 'metro' ? 0.5 : 0);
       scored.push([score + rank, it]);
     }
-    scored.sort((a, b) => b[0] - a[0] || a[1].label.length - b[1].label.length);
-    return scored.slice(0, limit).map((x) => x[1]);
+    scored.sort((a, b) => b[0] - a[0] || (a[1][lang] || a[1].en || a[1].ar).length - (b[1][lang] || b[1].en || b[1].ar).length);
+    return scored.slice(0, limit).map((x) => { const it = x[1];
+      const label = lang === 'ar' ? (it.ar || (it.areaAr ? 'موقف قرب ' + it.areaAr : it.en)) : (it.en || it.ar + (it.areaEn ? ' (near ' + it.areaEn + ')' : ''));
+      return Object.assign({}, it, { label, sub: lang === 'ar' && !it.ar ? it.en : '', lang }); });
   }
   headway(p) {
     if (p.hw) return { min: p.hw, estimated: false };
@@ -817,7 +833,7 @@ class Network {
   }
 
   // origin/dest: {lat, lon}. Returns itineraries sorted by total minutes.
-  plan(origin, dest, { maxRides = 3 } = {}) {
+  plan(origin, dest, { maxRides = 3, allow = null } = {}) {
     const N = this.stops.length, INF = 1e9;
     const label = Array.from({ length: maxRides + 1 }, () => new Float64Array(N).fill(INF));
     const pred = Array.from({ length: maxRides + 1 }, () => new Array(N).fill(null));
@@ -831,6 +847,7 @@ class Network {
       const prev = label[k - 1], cur = label[k], pr = pred[k];
       for (let pi = 0; pi < this.patterns.length; pi++) {
         const p = this.patterns[pi], hw = Math.min(30, this.headway(p).min / 2);
+        if (allow && !allow.has(p.ag)) continue;
         let boardT = INF, boardJ = -1;
         for (let j = 0; j < p.stops.length; j++) {
           const si = p.stops[j];
@@ -911,10 +928,12 @@ const title = (l) => (l.agency === 'METRO' ? 'مترو الخط ' + l.code.slice
 const sn = (i) => { const s = net.stops[i]; return s.name + (s.area && s.kind === 'g' ? ' (قرب ' + s.area + ')' : ''); };
 const mins = (m) => Math.max(1, Math.round(m));
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const state = { from: null, to: null, pick: null, results: [], active: 0 };
+const state = { from: null, to: null, pick: null, results: [], active: 0, cat: 'fast', all: {} };
+const CATS = [['fast', 'الأسرع', null], ['metro', 'مترو', ['METRO']], ['bus', 'ميني باص / هيئة النقل', ['CTA', 'CTA_M', 'MM']], ['micro', 'ميكروباص', ['P_O_14', 'P_B_8', 'COOP']]];
 
-const map = L.map('map', { zoomControl: true }).setView([30.05, 31.25], 11);
+const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([30.05, 31.25], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+map.attributionControl.setPrefix(false);
 const layer = L.layerGroup().addTo(map), pins = L.layerGroup().addTo(map);
 
 function setPlace(which, p) {
@@ -929,7 +948,7 @@ function suggest(which) {
   const res = net.search(q, 6);
   for (const r of res) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sug';
-    b.innerHTML = '<span dir="auto">' + esc(r.label) + '</span><small>' + ({ poi: 'مكان مشهور', area: 'منطقة', metro: 'محطة مترو', stop: 'موقف' }[r.type]) + (r.type === 'stop' && r.sub ? ' ' + esc(r.sub) : '') + '</small>';
+    b.innerHTML = '<span dir="auto">' + esc(r.label) + '</span><small>' + ({ poi: 'مكان مشهور', area: 'منطقة', metro: 'محطة مترو', stop: 'موقف' }[r.type]) + (r.sub ? ' <bdi>' + esc(r.sub) + '</bdi>' : '') + '</small>';
     b.onclick = () => { box.innerHTML = ''; setPlace(which, r); };
     box.appendChild(b);
   }
@@ -951,7 +970,8 @@ $('swap').onclick = () => { const f = state.from, t = state.to; setPlace('from',
 
 const gm = (a, b) => 'https://www.google.com/maps/dir/?api=1&origin=' + a.lat + ',' + a.lon + '&destination=' + b.lat + ',' + b.lon + '&travelmode=transit';
 function run() {
-  state.results = net.plan(state.from, state.to); state.active = 0; render();
+  state.all = {}; for (const [k, , ag] of CATS) state.all[k] = net.plan(state.from, state.to, { allow: ag ? new Set(ag) : null });
+  state.cat = 'fast'; state.results = state.all.fast; state.active = 0; render();
   $('gmaps').href = gm(state.from, state.to); $('gmaps').hidden = false;
 }
 function draw(it) {
@@ -977,11 +997,21 @@ function draw(it) {
 }
 function render() {
   const out = $('results'); out.innerHTML = '';
-  if (!state.results.length) { out.innerHTML = '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. تقدر تجرب زرار Google Maps أو تضيف الخط من تبويب "ضيف خط".</div>'; layer.clearLayers(); return; }
+  const tabs = document.createElement('div'); tabs.className = 'rtabs';
+  for (const [k, name] of CATS) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rt' + (k === state.cat ? ' on' : '');
+    b.textContent = name + ' (' + (state.all[k] || []).length + ')';
+    b.onclick = () => { state.cat = k; state.results = state.all[k]; state.active = 0; render(); };
+    tabs.appendChild(b);
+  }
+  out.appendChild(tabs);
+  const catNote = { fast: '', metro: 'رحلات بالمترو بس (من غير ميكروباص أو أتوبيس).', bus: 'رحلات بأتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'رحلات بميكروباص وميني باص تعاونيات بس.' }[state.cat];
+  if (catNote) { const n = document.createElement('div'); n.className = 'src'; n.textContent = catNote; out.appendChild(n); }
+  if (!state.results.length) { if (state.cat !== 'fast') { const m = document.createElement('div'); m.className = 'card warn'; m.textContent = 'مفيش طريق بالنوع ده بين النقطتين في البيانات. جرب تبويب تاني.'; out.appendChild(m); layer.clearLayers(); return; } out.insertAdjacentHTML('beforeend', '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. تقدر تجرب زرار Google Maps أو تضيف الخط من تبويب "ضيف خط".</div>'); layer.clearLayers(); return; }
   state.results.forEach((it, i) => {
     const walk = it.legs.filter((l) => l.type === 'walk').reduce((a, l) => a + l.dist, 0) * 1.3;
     const d = document.createElement('div'); d.className = 'card' + (i === state.active ? ' active' : '');
-    d.innerHTML = '<div class="head"><b>' + (i + 1) + '. حوالي ' + mins(it.minutes) + ' دقيقة</b>' + (i === 0 ? '<span class="ok">الأسرع</span>' : '') + '</div><div class="sub">' +
+    d.innerHTML = '<div class="head"><b>' + (i + 1) + '. حوالي ' + mins(it.minutes) + ' دقيقة</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? 'الأسرع' : 'الأسرع في التبويب') + '</span>' : '') + '</div><div class="sub">' +
       (it.rides === 0 ? 'مشي بس' : it.rides === 1 ? 'ركوب واحد من غير تغيير' : it.rides + ' ركوبات، تغيير ' + (it.rides - 1)) + '، مشي حوالي ' + Math.round(walk) + ' متر</div><ol>' +
       it.legs.filter((l) => l.type === 'ride' || l.dist > 40).map((l) => l.type === 'ride'
         ? '<li><b>' + esc(title(l)) + '</b><div class="sub">اركب من <bdi>' + esc(sn(l.from)) + '</bdi> وانزل عند <bdi>' + esc(sn(l.to)) + '</bdi></div><div class="sub">' + l.nStops + ' محطة، حوالي ' + mins(l.minutes) + ' دقيقة ركوب، العربية كل حوالي ' + l.headway.min + ' دقيقة' + (l.headway.estimated ? ' (تقدير)' : ' (من البيانات)') + '</div>' + (l.headway.min >= 30 ? '<div class="src">الخط ده نادر حسب البيانات.</div>' : '') + '<div class="src">' + (l.src === 'osm' ? 'المصدر: OpenStreetMap (الوقت تقديري)' : 'المصدر: Transport for Cairo، بيانات 2019') + '</div>' + (l.landmarks.length ? '<div class="sub">قريب من الطريق: ' + esc(l.landmarks.slice(0, 3).map((p) => p.ar).join('، ')) + '</div>' : '') + '</li>'
