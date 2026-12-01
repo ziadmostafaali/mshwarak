@@ -688,7 +688,7 @@ a.btn{display:inline-block;border:1px solid #2f7d6d;color:#2f7d6d;border-radius:
 <div class="card"><b>الميكروباص والأتوبيس</b><div class="sub">Transport for Cairo، ملف GTFS مفتوح (CC BY 4.0)، بيانات من مارس 2019 لحد سبتمبر 2021. حقيقي لكن ممكن يكون قديم.</div></div>
 <div class="card"><b>المترو والأماكن المشهورة والمناطق</b><div class="sub">OpenStreetMap contributors (ODbL) وWikidata. الخط 3 ممكن يكون ناقص. وقت المترو تقديري.</div></div>
 <div class="card"><b>الخريطة</b><div class="sub">خرائط OpenStreetMap محتاجة إنترنت. زرار Google Maps بيفتح تطبيق جوجل في نفس الطريق.</div></div>
-<div class="card warn">ما اخترعناش أي خط أو موقف. مفيش أسعار ولا زحمة ولا مواعيد حقيقية. أسماء مواقف الميكروباص إنجليزي من المصدر.</div></div>
+<div class="card warn">ما اخترعناش أي خط أو موقف. مفيش أسعار ولا زحمة ولا مواعيد حقيقية. أسماء مواقف الميكروباص إنجليزي من المصدر. الميكروباص مالوش أرقام خطوط رسمية: مساراته من مسح Transport for Cairo 2019 وغير رسمية.</div></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -924,7 +924,8 @@ const net = new Network(JSON.parse(document.getElementById('net-data').textConte
 const roads = JSON.parse(document.getElementById('road-data').textContent);
 const AG = { METRO: 'مترو الأنفاق', P_O_14: 'ميكروباص 14 راكب', P_B_8: 'ميكروباص صغير 8 ركاب', COOP: 'ميني باص تعاونيات', CTA: 'أتوبيس هيئة النقل العام', CTA_M: 'ميني باص هيئة النقل', MM: 'أتوبيس مواصلات مصر' };
 const $ = (id) => document.getElementById(id);
-const title = (l) => (l.agency === 'METRO' ? 'مترو الخط ' + l.code.slice(1) : (AG[l.agency] || 'مواصلات') + '، خط ' + l.code);
+const MICRO = new Set(['P_O_14', 'P_B_8', 'COOP']);
+const title = (l) => (l.agency === 'METRO' ? 'مترو الخط ' + l.code.slice(1) : MICRO.has(l.agency) ? 'ميكروباص' : (AG[l.agency] || 'مواصلات') + '، خط ' + l.code);
 const sn = (i) => { const s = net.stops[i]; return s.name + (s.area && s.kind === 'g' ? ' (قرب ' + s.area + ')' : ''); };
 const mins = (m) => Math.max(1, Math.round(m));
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -999,7 +1000,28 @@ function draw(it) {
   it.pois.slice(0, 8).forEach((p) => L.circleMarker([p.lat, p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(p.ar).addTo(layer));
   map.fitBounds(pts, { padding: [30, 30] });
 }
-const CATNOTE = { fast: 'كل أنواع المواصلات مع بعض.', metro: 'مترو بس.', bus: 'أتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'ميكروباص وميني باص تعاونيات بس.', walk: '' };
+
+const metroStops = net.stops.filter((x) => x.kind === 'm');
+const arPart = (n) => (n.includes(' / ') ? n.split(' / ')[0] : n);
+function nearestMetro(pt) { let best = null, bd = 1e12; for (const m of metroStops) { const d = haversine(pt.lat, pt.lon, m.lat, m.lon); if (d < bd) { bd = d; best = m; } } return best && { stop: best, d: bd }; }
+const walkTxt = (d) => { const m = d * 1.3; return Math.round(m) + ' متر (حوالي ' + Math.max(1, Math.round(m / 80)) + ' دقيقة مشي)'; };
+function metroBox() {
+  const a = nearestMetro(state.from), b = nearestMetro(state.to);
+  const row = (t, x) => '<div class="sub">' + t + ' <b>' + esc(arPart(x.stop.name)) + '</b>، ' + (x.d > 3000 ? 'بعيدة، حوالي ' + (x.d * 1.3 / 1000).toFixed(1) + ' كم' : walkTxt(x.d)) + '</div>';
+  return '<div class="card"><b>أقرب محطات مترو</b>' + row('ليك (عند البداية):', a) + row('للوجهة:', b) + '<div class="src">المسافات تقريبية بالمشي.</div></div>';
+}
+function afterMetro(it) { // what to do after the last metro ride
+  const rides = it.legs.filter((l) => l.type === 'ride'), last = rides[rides.length - 1];
+  if (!last || last.agency !== 'METRO') return '';
+  const st = net.stops[last.to], d = haversine(st.lat, st.lon, state.to.lat, state.to.lon);
+  let h = '<div class="sub">بعد ما تنزل: ' + (d <= 2500 ? 'تمشي حوالي ' + walkTxt(d) : 'المشي بعيد (' + (d * 1.3 / 1000).toFixed(1) + ' كم)');
+  if (d > 400) {
+    const mic = net.plan({ lat: st.lat, lon: st.lon }, state.to, { maxRides: 1, allow: new Set(['P_O_14', 'P_B_8', 'COOP']) }).find((r) => r.rides === 1);
+    if (mic) { const l = mic.legs.find((x) => x.type === 'ride'); h += '<br>أو تاخد ميكروباص بينادي على <bdi>' + esc(sn(net.patterns[l.pi].stops.slice(-1)[0])) + '</bdi> وتنزل عند <bdi>' + esc(sn(l.to)) + '</bdi>'; }
+  }
+  return h + '</div>';
+}
+const CATNOTE = { fast: 'كل أنواع المواصلات مع بعض.', metro: 'مترو بس.', bus: 'أتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'الميكروباص (عربية تويوتا) مالوش أرقام خطوط، بينادي على منطقة ويمشي أقصر طريق. المسارات هنا من مسح Transport for Cairo سنة 2019 وهي غير رسمية وممكن تكون اتغيرت.', walk: '' };
 function clearRoute() {
   state.results = []; state.all = {}; state.walk = null; $('results').innerHTML = ''; layer.clearLayers(); $('gmaps').hidden = true;
   pins.clearLayers();
@@ -1019,44 +1041,18 @@ function walkInfo() {
   near.sort((x, y) => x.t - y.t);
   return { direct, dist, near };
 }
-async function wikiViews(places) { // real Wikipedia page views, last 30 days (not social media)
-  const ids = places.filter((x) => x.p.wikidata).map((x) => x.p.wikidata);
-  if (!ids.length) return {};
-  const out = {};
-  try {
-    const r = await (await fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&sitefilter=enwiki&format=json&origin=*&ids=' + ids.join('|'))).json();
-    const end = new Date(Date.now() - 2 * 864e5), st = new Date(end - 30 * 864e5), f = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
-    await Promise.all(ids.map(async (id) => {
-      const t = r.entities && r.entities[id] && r.entities[id].sitelinks && r.entities[id].sitelinks.enwiki; if (!t) return;
-      try {
-        const j = await (await fetch('https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/' + encodeURIComponent(t.title.replace(/ /g, '_')) + '/daily/' + f(st) + '/' + f(end))).json();
-        out[id] = (j.items || []).reduce((a, x) => a + x.views, 0);
-      } catch (e) { /* no number */ }
-    }));
-  } catch (e) { /* offline or blocked: no numbers */ }
-  return out;
-}
 function renderWalk(out) {
   const w = state.walk, km = w.dist / 1000, kg = Number(localStorage.getItem('mw-kg')) || 70;
   const box = document.createElement('div'); box.className = 'card active';
   const mins = Math.round(w.dist / 80), steps = Math.round(w.dist / 0.75), kcal = Math.round(0.73 * kg * km);
-  box.innerHTML = '<div class="head"><b>مشي من A إلى B</b></div><div class="sub">المسافة حوالي <b>' + (km < 1 ? Math.round(w.dist) + ' متر' : km.toFixed(1) + ' كم') + '</b> (خط مستقيم ' + Math.round(w.direct) + ' متر × 1.3 تقدير للشوارع)</div>' +
-    '<div class="sub">الوقت حوالي <b>' + mins + ' دقيقة</b> (4.8 كم/س)</div><div class="sub">الخطوات حوالي <b>' + steps.toLocaleString('ar-EG') + '</b> خطوة</div>' +
+  box.innerHTML = '<div class="head"><b>مشي من A إلى B</b></div><div class="sub">المسافة حوالي <b>' + (km < 1 ? Math.round(w.dist) + ' متر' : km.toFixed(1) + ' كم') + '</b></div>' +
+    '<div class="sub">الوقت حوالي <b>' + mins + ' دقيقة</b></div><div class="sub">الخطوات حوالي <b>' + steps.toLocaleString('ar-EG') + '</b> خطوة</div>' +
     '<div class="sub">السعرات المحروقة حوالي <b>' + kcal + '</b> سعر</div>' +
     (km > 8 ? '<div class="src">المسافة طويلة، المشي مش عملي غالبًا.</div>' : '');
   out.appendChild(box);
   const fam = document.createElement('div'); fam.className = 'card';
   fam.innerHTML = '<b>أماكن مشهورة على طريقك (لحد 400 متر من الخط)</b>' + (w.near.length ? '<ol>' + w.near.slice(0, 8).map((x) => '<li>' + esc(x.p.ar) + ' <span class="src">(حوالي ' + Math.round(x.d) + ' متر من الطريق)</span></li>').join('') + '</ol>' : '<div class="sub">مفيش أماكن مشهورة في بياناتنا قريبة من الخط ده.</div>');
   out.appendChild(fam);
-  const tr = document.createElement('div'); tr.className = 'card'; tr.id = 'trend';
-  tr.innerHTML = '<b>أماكن بتتشاف كتير</b><div class="sub">بنجيب عدد مشاهدات صفحة المكان على ويكيبيديا آخر 30 يوم (مصدر حقيقي). مش مشاهدات سوشيال ميديا، ومفيش مصدر مجاني ليها، فمنخترعش أرقام.</div><div id="trend-body" class="sub">بيحمل...</div>';
-  out.appendChild(tr);
-  const key = state.walkKey;
-  wikiViews(w.near.slice(0, 8)).then((v) => {
-    if (state.walkKey !== key || !document.getElementById('trend-body')) return;
-    const rows = w.near.filter((x) => v[x.p.wikidata] != null).sort((a, b) => v[b.p.wikidata] - v[a.p.wikidata]);
-    document.getElementById('trend-body').innerHTML = rows.length ? '<ol>' + rows.map((x) => '<li>' + esc(x.p.ar) + ' <b>' + v[x.p.wikidata].toLocaleString('ar-EG') + '</b> مشاهدة</li>').join('') + '</ol>' : 'مفيش أرقام متاحة دلوقتي للأماكن دي (الأرقام محتاجة إنترنت).';
-  });
 }
 function drawWalk() {
   layer.clearLayers(); const w = state.walk;
@@ -1076,6 +1072,7 @@ function render() {
   out.appendChild(tabs);
   if (CATNOTE[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = CATNOTE[state.cat]; out.appendChild(n); }
   if (state.cat === 'walk') { renderWalk(out); drawWalk(); return; }
+  out.insertAdjacentHTML('beforeend', metroBox());
   if (!state.results.length) {
     out.insertAdjacentHTML('beforeend', state.cat === 'fast' ? '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. جرب تبويب مشي أو زرار Google Maps أو ضيف الخط من تبويب "ضيف خط".</div>' : '<div class="card warn">مفيش طريق بالنوع ده بين النقطتين في البيانات. جرب تبويب تاني.</div>');
     layer.clearLayers(); return;
@@ -1084,7 +1081,7 @@ function render() {
     const d = document.createElement('div'); d.className = 'card' + (i === state.active ? ' active' : '');
     const rides = it.legs.filter((l) => l.type === 'ride');
     d.innerHTML = '<div class="head"><b>' + (i + 1) + '. حوالي ' + mins(it.minutes) + ' دقيقة</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? 'الأسرع' : 'الأسرع في التبويب') + '</span>' : '') + '</div>' +
-      (rides.length ? '<ol>' + rides.map((l) => '<li><b>' + esc(title(l)) + '</b><div class="sub">اركب من <bdi>' + esc(sn(l.from)) + '</bdi></div><div class="sub">وانزل عند <bdi>' + esc(sn(l.to)) + '</bdi> <span class="src">(' + l.nStops + ' محطة)</span></div></li>').join('') + '</ol>' : '<div class="sub">مشي بس، شوف تبويب مشي.</div>');
+      (rides.length ? '<ol>' + rides.map((l) => '<li><b>' + esc(title(l)) + '</b><div class="sub">اركب من <bdi>' + esc(sn(l.from)) + '</bdi></div><div class="sub">وانزل عند <bdi>' + esc(sn(l.to)) + '</bdi> <span class="src">(' + l.nStops + ' محطة)</span></div>' + (MICRO.has(l.agency) ? '<div class="sub">بينادي على: <bdi>' + esc(sn(net.patterns[l.pi].stops.slice(-1)[0])) + '</bdi> <span class="src">(آخر الخط، مسار غير رسمي)</span></div>' : '') + '</li>').join('') + '</ol>' + afterMetro(it) : '<div class="sub">مشي بس، شوف تبويب مشي.</div>');
     d.onclick = () => { state.active = i; render(); };
     out.appendChild(d);
   });
