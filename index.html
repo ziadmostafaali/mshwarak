@@ -681,6 +681,7 @@ a.btn{display:inline-block;border:1px solid #2f7d6d;color:#2f7d6d;border-radius:
 table.fare{border-collapse:collapse;width:100%;font-size:14px}table.fare td,table.fare th{border-bottom:1px solid #eae9ea;padding:4px 6px;text-align:start}
 body{padding-bottom:84px}
 body{padding-bottom:120px}#ask-fab{padding:10px 14px;font-size:14px}
+.row.wrap{flex-wrap:wrap}.cmps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.cmp{flex:1 1 30%;min-width:100px;border:1px solid #eae9ea;border-radius:8px;padding:8px;background:#fff;font-size:13px}.cmp[data-i]{cursor:pointer;border-color:#2f7d6d}
 </style></head><body>
 <header><h1 data-i="title">مشوارك</h1><span class="src" data-i="sub">نسخة تجريبية</span><button class="sm" id="lang-btn" type="button">English</button></header>
 <nav><button data-tab="map" class="on" data-i="tMap">دوّر</button><button data-tab="add" data-i="tAdd">ضيف خط</button><button data-tab="about" data-i="tAbout">البيانات</button></nav>
@@ -688,7 +689,7 @@ body{padding-bottom:120px}#ask-fab{padding:10px 14px;font-size:14px}
 <div class="field"><div class="row"><input id="from-in" data-ph="phFrom" autocomplete="off"><button class="sm" id="from-map" type="button" data-i="fromMap"></button></div><div id="from-sug"></div></div>
 <div class="field"><div class="row"><input id="to-in" data-ph="phTo" autocomplete="off"><button class="sm" id="to-map" type="button" data-i="fromMap"></button></div><div id="to-sug"></div></div>
 <div class="row"><button class="sm" id="locate" type="button" data-i="locate"></button><button class="sm" id="swap" type="button" data-i="swap"></button></div>
-<div id="hint"></div><a class="btn" id="gmaps" target="_blank" rel="noopener" hidden data-i="gm"></a><div id="results"></div></div></div>
+<div id="quick"></div><div id="hint"></div><a class="btn" id="gmaps" target="_blank" rel="noopener" hidden data-i="gm"></a><div id="results"></div></div></div>
 <div id="tab-add" class="tab pad" hidden><h2 data-i="addH"></h2><p class="sub" data-i="addSub"></p>
 <select id="s-type"><option data-i="oMicro"></option><option data-i="oBus"></option><option data-i="oMetro"></option></select><div class="field"><input id="s-name" data-ph="phName"></div><div class="field"><input id="s-from" data-ph="phSFrom"></div><div class="field"><input id="s-to" data-ph="phSTo"></div><div class="field"><textarea id="s-stops" rows="3" data-ph="phStops"></textarea></div><div class="field"><input id="s-fare" data-ph="phFare"></div>
 <div class="row"><button class="sm" id="sug-save" type="button" data-i="save"></button><button class="sm" id="sug-copy" type="button" data-i="copyAll"></button></div><div id="sug-msg" class="src"></div><textarea id="sug-box" rows="6" hidden></textarea><div id="sug-list"></div></div>
@@ -1127,6 +1128,7 @@ function run() {
   state.walk = walkInfo(); state.walkKey++;
   state.cat = 'fast'; state.results = state.all.fast; state.active = 0; render();
   $('gmaps').href = gm(state.from, state.to); $('gmaps').hidden = false;
+  addRecent();
 }
 function draw(it) {
   layer.clearLayers();
@@ -1224,7 +1226,7 @@ function communityRoutes() {
   if (!hits.length) h += '<div class="sub">' + esc(t('commNone', areaName(state.from), areaName(state.to))) + '</div>';
   for (const { r, rev } of hits) {
     const via = r[lang === 'ar' ? 3 : 4], src = SRC[r[2]];
-    h += '<div class="card"><b>' + esc(t('commRoute', hn(r[0]), hn(r[1]))) + '</b> <span class="src">' + t('commTag') + '</span>' + (via ? '<div class="sub">' + esc(via) + '</div>' : '') + (rev ? '<div class="src">' + t('commRev') + '</div>' : '') + '<div class="src">' + t('commSrc') + ' <a href="' + esc(src[2]) + '" target="_blank" rel="noopener">' + esc(src[lang === 'ar' ? 0 : 1]) + '</a></div></div>';
+    h += '<div class="card"><b>' + esc(t('commRoute', hn(r[0]), hn(r[1]))) + '</b> <span class="src">' + t('commTag') + '</span>' + (via ? '<div class="sub">' + esc(via) + '</div>' : '') + (rev ? '<div class="src">' + t('commRev') + '</div>' : '') + '<div class="src">' + t('commSrc') + ' <a href="' + esc(src[2]) + '" target="_blank" rel="noopener">' + esc(src[lang === 'ar' ? 0 : 1]) + '</a></div>' + commExtra(r, hn(r[0]), hn(r[1])) + '</div>';
   }
   return h + '</div>';
 }
@@ -1238,6 +1240,7 @@ function render() {
     tabs.appendChild(b);
   }
   out.appendChild(tabs);
+  if (state.cat === 'fast' && state.results.length) out.insertAdjacentHTML('beforeend', compareBlock());
   if (t('note')[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = t('note')[state.cat]; out.appendChild(n); }
   if (state.cat === 'walk') { renderWalk(out); drawWalk(); return; }
   if (state.cat === 'mono') { out.insertAdjacentHTML('beforeend', monoBox()); bindMono(); return; }
@@ -1255,6 +1258,7 @@ function render() {
     const rides = it.legs.filter((l) => l.type === 'ride');
     d.innerHTML = '<div class="head"><b>' + t('approxMin', i, num(mins(it.minutes))) + '</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? t('fastest') : t('fastestTab')) + '</span>' : '') + '</div>' +
       (rides.length ? '<ol>' + rides.map((l) => '<li><b>' + esc(title(l)) + '</b><div class="sub">' + t('ride') + ' <bdi>' + esc(sn(l.from)) + '</bdi></div><div class="sub">' + t('alight') + ' <bdi>' + esc(sn(l.to)) + '</bdi> <span class="src">' + t('nstops', num(l.nStops)) + '</span></div>' + (MICRO.has(l.agency) ? '<div class="sub">' + t('calls') + ' <bdi>' + esc(sn(net.patterns[l.pi].stops.slice(-1)[0])) + '</bdi> <span class="src">' + t('callsNote') + '</span></div>' : '') + '</li>').join('') + '</ol>' + afterMetro(it) : '<div class="sub">' + t('walkOnly') + '</div>');
+    d.insertAdjacentHTML('beforeend', '<div class="src"><a href="' + esc(reportUrl(t('repTitle', placeLabel(state.from), placeLabel(state.to)), t('repBody') + '\n' + rides.map((l) => title(l) + ': ' + sn(l.from) + ' -> ' + sn(l.to)).join('\n'))) + '" target="_blank" rel="noopener">' + t('repLink') + '</a></div>');
     d.onclick = () => { state.active = i; render(); };
     out.appendChild(d);
   });
@@ -1291,7 +1295,7 @@ function applyLang() {
   $('lang-btn').textContent = t('toggle');
   $('about-stats').textContent = t('about', num(net.patterns.length), num(net.stops.length), num(net.pois.length), num(net.areas.length), num(COMM.length));
   for (const w of ['from', 'to']) if (state[w]) $(w + '-in').value = placeLabel(state[w]);
-  renderSug(); drawPins();
+  renderSug(); drawPins(); renderQuick();
   if (state.from && state.to) { const c = state.cat; state.walk = state.walk && walkInfo(); state.results = state.all[c] || []; render(); }
 }
 $('lang-btn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('mw-lang', lang); applyLang(); };
@@ -1341,13 +1345,14 @@ const HUB_ALIAS = { 'التجمع': 'tag5', 'تجمع': 'tag5', 'التجمع ا
 const hubPlace = (k) => ({ lat: HUBS[k][2], lon: HUBS[k][3], type: 'area', ar: HUBS[k][0], en: HUBS[k][1], label: HUBS[k][lang === 'ar' ? 0 : 1], hub: k });
 const hubKeys = Object.keys(HUBS);
 const hubNames = (k) => [nz(HUBS[k][0]).replace(/\(.*?\)/g, '').trim(), nz(HUBS[k][1]).replace(/\(.*?\)/g, '').trim()];
-function findPlace(q) {
+function findPlace(q, strict) {
   q = q.trim().replace(/[؟?!.،,]+$/g, '').replace(/^(في|ف|عند|منطقه|منطقة)\s+/, '').trim(); if (q.length < 2) return null;
   const nq = nz(q);
   for (const [a, k] of Object.entries(HUB_ALIAS)) if (k && nz(a) === nq) return hubPlace(k);
   for (const k of hubKeys) if (hubNames(k).some((n) => n === nq || (nq.length >= 4 && n.split(' ').includes(nq)))) return hubPlace(k);
   const rs = net.search(q, 6, lang), hit = rs.find((r) => nz(r.label).includes(nq));
   if (hit) return hit;
+  if (strict) return null;
   // fuzzy: nearest known name (typos, missing words)
   let best = null, bd = 99;
   const tryName = (name, mk) => { const n = nz(name), d = lev(nq, n), lim = Math.max(1, Math.floor(nq.length / 4)); if (d <= lim && d < bd) { bd = d; best = mk(); } };
@@ -1356,6 +1361,19 @@ function findPlace(q) {
   if (best) return best;
   return rs[0] || null;
 }
+const geoCache = new Map();
+async function geocode(q) { // live OpenStreetMap lookup for places not in our own data (famous streets/areas stay themselves)
+  q = q.trim(); if (geoCache.has(q)) return geoCache.get(q);
+  const sp = q.replace(/\s+و(?=ال)/g, ' و '), key = nz(sp).replace(/[\sو]/g, ''), vars = ['شارع ' + sp, sp];
+  let res = null;
+  for (const v of vars) {
+    try { const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=ar&bounded=1&viewbox=31.0,30.35,31.85,29.7&q=' + encodeURIComponent(v)); const j = await r.json();
+      const x = j.find((y) => nz(y.display_name.split(/[,،]/)[0]).replace(/[\sو]/g, '').includes(key));
+      if (x) { const parts = x.display_name.split(/[,،]/).map((z) => z.trim()); res = { lat: +x.lat, lon: +x.lon, type: 'area', ar: parts[0], en: parts[0], label: parts[0], osm: true, where: parts.slice(1, 3).join('، ') }; break; } } catch (e) { break; }
+  }
+  geoCache.set(q, res); return res;
+}
+async function resolvePlace(q) { return findPlace(q, true) || (/\S/.test(q) && q.trim().split(/\s+/).length <= 5 ? await geocode(q.replace(/^(في|ف|عند|شارع)\s+/, '')) : null) || findPlace(q); }
 function parseTrip(q) {
   q = q.replace(/[؟?]+$/g, '').trim();
   let m = q.match(/(?:ازاي|إزاي|عايز|عاوز|اريد|أريد)?\s*(?:اروح|أروح|رايح|اوصل|أوصل|go to|get to)\s+(?:ل|لـ|الى|إلى)?\s*(.+?)\s+(?:من|from)\s+(.+)/i);
@@ -1383,7 +1401,7 @@ function commVia(F, T) { // two community microbus legs through a shared hub (bo
 function tripAnswer(a, b, cheap) {
   setPlace('from', a); setPlace('to', b);
   const fast = state.all.fast || [], walk = state.walk, hits = commHits();
-  let h = '<b>' + esc(t('askTrip', placeLabel(a), placeLabel(b))) + '</b><br>';
+  let h = '<b>' + esc(t('askTrip', placeLabel(a), placeLabel(b))) + '</b><br>' + [a, b].filter((x) => x.osm).map((x) => '<span class="src">' + esc(t('askOsm', x.label, x.where || '')) + '</span><br>').join('');
   if (fast[0]) { h += t('askFast', num(mins(fast[0].minutes))) + ' ' + esc(describeRoute(fast[0])); const f = tripFare(fast[0]); if (f.tot) h += '<br>' + t('askFareKnown', num(f.tot)) + (f.unknown ? ' ' + t('askFareUnk') : ''); else if (f.unknown) h += '<br>' + t('askFareUnk'); }
   for (const { r, rev } of hits) h += '<br>' + esc(t('askComm', hubLabel(rev ? r[1] : r[0]), hubLabel(rev ? r[0] : r[1]))) + (r[lang === 'ar' ? 3 : 4] ? ' (' + esc(r[lang === 'ar' ? 3 : 4]) + ')' : '');
   if (!fast[0] && !hits.length) {
@@ -1410,30 +1428,30 @@ function placeInfo(pl) { // a bare place name: show routes through it and ask wh
   h += t('askFromOrTo') + '<br><span class="chip" data-fill="' + esc(t('askFromWord') + ' ' + nm + ' ' + t('askToWord') + ' ') + '">' + esc(t('askFromWord') + ' ' + nm) + '</span><span class="chip" data-fill="' + esc(t('askFromWord') + ' ') + '" data-to="' + esc(nm) + '">' + esc(t('askToWord') + ' ' + nm) + '</span>';
   return h;
 }
-function answer(qRaw) {
+async function answer(qRaw) {
   const q = nz(qRaw), trip = parseTrip(qRaw), cheap = /ارخص|أرخص|اوفر|اقل|ارخ|اقتصاد|cheap|least|lowest|save/i.test(qRaw) || /ارخص|اوفر|اقل تكلف/.test(q);
   const stripCheap = (x) => x && x.replace(/^(?:أرخص|ارخص|اوفر|أوفر)\s+(?:طريق|مواصله|مواصلة)\s*/i, '').trim();
-  if (state.askTo && !trip) { const m = qRaw.match(/^(?:من\s+)?(.+)$/); const dest = state.askTo; state.askTo = null; if (m) { const a0 = findPlace(m[1]), b0 = findPlace(dest); if (a0 && b0) return tripAnswer(a0, b0, cheap); } }
+  if (state.askTo && !trip) { const m = qRaw.match(/^(?:من\s+)?(.+)$/); const dest = state.askTo; state.askTo = null; if (m) { const a0 = await resolvePlace(m[1]), b0 = await resolvePlace(dest); if (a0 && b0) return tripAnswer(a0, b0, cheap); } }
   if (trip) {
-    let fromTxt = trip[0] && stripCheap(trip[0]), a = fromTxt ? findPlace(fromTxt) : null, b = null, toTxt = trip[1][0];
-    for (const c of trip[1]) { const r = findPlace(c); if (r && (!b || nz(placeLabel(r)).includes(nz(c)))) { b = r; toTxt = c; if (nz(placeLabel(r)).includes(nz(c))) break; } }
+    let fromTxt = trip[0] && stripCheap(trip[0]), a = fromTxt ? await resolvePlace(fromTxt) : null, b = null, toTxt = trip[1][0];
+    for (const c of trip[1]) { const r = await resolvePlace(c); if (r && (!b || nz(placeLabel(r)).includes(nz(c)))) { b = r; toTxt = c; if (nz(placeLabel(r)).includes(nz(c))) break; } }
     if (!trip[0]) { if (!b) return t('askNoPlace', trip[1][0]); a = state.from; if (!a) return placeInfo(b); }
     if (!a) return t('askNoPlace', trip[0]); if (!b) return t('askNoPlace', toTxt);
     return tripAnswer(a, b, cheap);
   }
   if (/ترددي|brt/i.test(qRaw)) { return '<b>' + t('brtName') + '</b><br>' + t('askBrtHow'); }
   if (/مونوريل|monorail/i.test(qRaw)) return t('askMonoHow');
-  const pl = findPlace(qRaw.replace(/^(?:أرخص|ارخص)\s+(?:طريق|مواصلة)\s*/, ''));
+  const pl = await resolvePlace(qRaw.replace(/^(?:أرخص|ارخص)\s+(?:طريق|مواصلة)\s*/, ''));
   if (pl && nz(placeLabel(pl)).length >= 2 && (nz(qRaw).split(' ').length <= 4)) return placeInfo(pl);
   if (cheap) return t('askCheapGen', num(MONO_FARE[0][1]), num(BRT_FARE[0][1]));
   return t('askHelp');
 }
-function ask() { const v = $('ask-in').value.trim(); if (!v) return; $('ask-in').value = ''; addBub(v, true); let a; try { a = answer(v); } catch (e) { a = t('askHelp'); } addBub(a, false, true); }
+async function ask() { const v = $('ask-in').value.trim(); if (!v) return; $('ask-in').value = ''; addBub(v, true); const wait = addBub('…', false); let a; try { a = await answer(v); } catch (e) { a = t('askHelp'); } wait.innerHTML = a; $('ask-log').scrollTop = 1e9; }
 $('ask-fab').onclick = () => { $('ask').hidden = false; $('ask-fab').hidden = true; if (!$('ask-log').children.length) { addBub(t('askHello') + '<br>' + ['askEx1', 'askEx2', 'askEx3'].map((k) => '<span class="chip" data-q="' + esc(t(k)) + '">' + esc(t(k)) + '</span>').join(''), false, true); } };
 $('ask-x').onclick = () => { $('ask').hidden = true; $('ask-fab').hidden = false; };
 $('ask-go').onclick = ask; $('ask-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
 $('ask-log').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c && c.dataset.fill != null) { state.askTo = c.dataset.to || null; $('ask-in').value = c.dataset.fill; $('ask-in').focus(); } else if (c) { $('ask-in').value = c.dataset.q; ask(); } });
-Object.assign(D.ar, { askComm: (a, b) => 'ميكروباص (غير رسمي، من مصادر المجتمع) من ' + a + ' إلى ' + b + '.', askNoDirect: 'مفيش طريق مباشر في بياناتنا بين المكانين.', askTransfer: 'ممكن بتغيير (خطوط من مصادر المجتمع):', askVia: (a, h, b) => 'ميكروباص من ' + a + ' إلى ' + h + '، وبعدين ميكروباص من ' + h + ' إلى ' + b, askNearA: (h, k) => 'أقرب نقطة معروفة عندنا لبدايتك: ' + h + ' (حوالي ' + k + ' كم).', askNearB: (h, k) => 'وأقرب نقطة لوجهتك: ' + h + ' (حوالي ' + k + ' كم).', askNearMetro: (n, m) => 'أقرب محطة مترو عند البداية: ' + n + ' (' + m + ' متر).', askNearMetroB: (n, m) => 'أقرب محطة مترو عند الوجهة: ' + n + ' (' + m + ' متر).', askTryGm: 'جرّب تبويبات النتائج تحت أو زرار Google Maps، وممكن تضيف الخط من تبويب "ضيف خط".', askRoutesThrough: (n) => 'ميكروباصات من مصادر المجتمع بتوصل ' + n + ' بـ:', askFromOrTo: 'رايح منها ولا ليها؟', askFromWord: 'من', askToWord: 'إلى', askBrtHow: 'افتح تبويب الأتوبيس الترددي واختار محطة البداية والنهاية، وهيحسب عدد المحطات والسعر.', brtCross: 'المحطتين في مرحلتين مختلفتين، ومقدرش أحسب عدد المحطات بينهم.', brtPrice: (p) => 'السعر ' + p + ' جنيه', askMonoHow: 'اكتب من محطة مونوريل لمحطة تانية، مثلا: من جولدن سكوير إلى استاد القاهرة. أو افتح تبويب المونوريل واختار المحطتين.', monoFrom: 'من محطة', monoTo: 'إلى محطة', monoSame: 'اختار محطتين مختلفتين.', monoRes: (a, b, n, k) => 'من محطة ' + a + ' إلى محطة ' + b + ': ' + (k = Number(String(n).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))), k == 1 ? 'محطة واحدة' : k == 2 ? 'محطتين' : n + (k <= 10 ? ' محطات' : ' محطة')), monoPrice: (lo, hi) => 'السعر من ' + lo + ' إلى ' + hi + ' جنيه', close: 'إغلاق', askBtn: 'اسأل مشوارك', askH: 'اسأل عن طريق أو أرخص طريق', askPh: 'مثلا: من الرحاب إلى رمسيس', askGo: 'اسأل',
+Object.assign(D.ar, { askOsm: (n, w) => 'لقيت "' + n + '" على OpenStreetMap' + (w ? ' (' + w + ')' : '') + '، مش في بياناتنا المحلية.', askComm: (a, b) => 'ميكروباص (غير رسمي، من مصادر المجتمع) من ' + a + ' إلى ' + b + '.', askNoDirect: 'مفيش طريق مباشر في بياناتنا بين المكانين.', askTransfer: 'ممكن بتغيير (خطوط من مصادر المجتمع):', askVia: (a, h, b) => 'ميكروباص من ' + a + ' إلى ' + h + '، وبعدين ميكروباص من ' + h + ' إلى ' + b, askNearA: (h, k) => 'أقرب نقطة معروفة عندنا لبدايتك: ' + h + ' (حوالي ' + k + ' كم).', askNearB: (h, k) => 'وأقرب نقطة لوجهتك: ' + h + ' (حوالي ' + k + ' كم).', askNearMetro: (n, m) => 'أقرب محطة مترو عند البداية: ' + n + ' (' + m + ' متر).', askNearMetroB: (n, m) => 'أقرب محطة مترو عند الوجهة: ' + n + ' (' + m + ' متر).', askTryGm: 'جرّب تبويبات النتائج تحت أو زرار Google Maps، وممكن تضيف الخط من تبويب "ضيف خط".', askRoutesThrough: (n) => 'ميكروباصات من مصادر المجتمع بتوصل ' + n + ' بـ:', askFromOrTo: 'رايح منها ولا ليها؟', askFromWord: 'من', askToWord: 'إلى', askBrtHow: 'افتح تبويب الأتوبيس الترددي واختار محطة البداية والنهاية، وهيحسب عدد المحطات والسعر.', brtCross: 'المحطتين في مرحلتين مختلفتين، ومقدرش أحسب عدد المحطات بينهم.', brtPrice: (p) => 'السعر ' + p + ' جنيه', askMonoHow: 'اكتب من محطة مونوريل لمحطة تانية، مثلا: من جولدن سكوير إلى استاد القاهرة. أو افتح تبويب المونوريل واختار المحطتين.', monoFrom: 'من محطة', monoTo: 'إلى محطة', monoSame: 'اختار محطتين مختلفتين.', monoRes: (a, b, n, k) => 'من محطة ' + a + ' إلى محطة ' + b + ': ' + (k = Number(String(n).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))), k == 1 ? 'محطة واحدة' : k == 2 ? 'محطتين' : n + (k <= 10 ? ' محطات' : ' محطة')), monoPrice: (lo, hi) => 'السعر من ' + lo + ' إلى ' + hi + ' جنيه', close: 'إغلاق', askBtn: 'اسأل مشوارك', askH: 'اسأل عن طريق أو أرخص طريق', askPh: 'مثلا: من الرحاب إلى رمسيس', askGo: 'اسأل',
   monoName: 'مونوريل شرق النيل', brtName: 'الأتوبيس الترددي (BRT)', egp: 'جنيه', fareEgp: 'الأجرة (جنيه)', stationsN: 'عدد المحطات', upTo: (n) => 'لحد ' + n + ' محطة',
   monoInfo: 'من استاد القاهرة (مدينة نصر) لحد مدينة العدالة (العاصمة الإدارية)، 22 محطة. بدأ تشغيل الركاب 6 مايو 2026. بيتقابل مع مترو الخط 3 عند محطة استاد القاهرة.',
   monoFareNote: 'الأجرة حسب عدد المحطات. الرقم الأول هو السعر العادي والتاني فئة أقل مذكورة في نفس المصدر ومش عارفين مين بياخدها. الوقت المحسوب تقديري (سرعة وانتظار افتراضيين).',
@@ -1450,7 +1468,7 @@ Object.assign(D.ar, { askComm: (a, b) => 'ميكروباص (غير رسمي، م
   askCheapH: 'الأرخص:', askWalkFree: (mn, d) => 'مشي: ببلاش (' + d + '، حوالي ' + mn + ' دقيقة).', askMonoFare: (n, k) => 'مونوريل: ' + n + ' جنيه (' + k + ' محطة).', askCheapNote: 'مقدرش أقارن بالميكروباص والمترو لأن أسعارهم مش في بياناتنا.', askSeeTabs: 'التفاصيل في تبويبات النتائج تحت.',
   askCheapGen: (m, b) => 'أرخص مواصلة أقدر أأكدها من بياناتنا: المشي (ببلاش)، وبعده الأتوبيس الترددي من ' + b + ' جنيه، والمونوريل من ' + m + ' جنيه. أسعار المترو والميكروباص مش عندنا. اكتب "من ... إلى ..." وأقولك على طريق معين.',
   askHelp: 'اكتب مثلا: "من الرحاب إلى رمسيس" أو "أرخص طريق من التجمع الخامس إلى مدينة نصر" أو "أسعار المونوريل" أو "الأتوبيس الترددي".' });
-Object.assign(D.en, { askComm: (a, b) => 'Microbus (unofficial, community source) from ' + a + ' to ' + b + '.', askNoDirect: 'No direct route in our data between these two places.', askTransfer: 'Possible with a change (community-sourced lines):', askVia: (a, h, b) => 'Microbus from ' + a + ' to ' + h + ', then a microbus from ' + h + ' to ' + b, askNearA: (h, k) => 'Closest known point to your start: ' + h + ' (about ' + k + ' km).', askNearB: (h, k) => 'Closest to your destination: ' + h + ' (about ' + k + ' km).', askNearMetro: (n, m) => 'Nearest metro station at the start: ' + n + ' (' + m + ' m).', askNearMetroB: (n, m) => 'Nearest metro station at the destination: ' + n + ' (' + m + ' m).', askTryGm: 'Try the result tabs below or the Google Maps button, or add the line from the "Add a line" tab.', askRoutesThrough: (n) => 'Community-sourced microbuses linking ' + n + ' with:', askFromOrTo: 'Going from it or to it?', askFromWord: 'from', askToWord: 'to', askBrtHow: 'Open the BRT tab and pick the start and end stations; it counts the stations and shows the fare.', brtCross: 'The two stations are in different phases, so I cannot count the stations between them.', brtPrice: (p) => 'Fare ' + p + ' EGP', askMonoHow: 'Ask for a trip between two monorail stations, e.g. from Golden Square to Stadium, or open the Monorail tab and pick the two stations.', monoFrom: 'From station', monoTo: 'To station', monoSame: 'Pick two different stations.', monoRes: (a, b, n) => 'From ' + a + ' to ' + b + ': ' + n + ' stations', monoPrice: (lo, hi) => 'Fare ' + lo + ' to ' + hi + ' EGP', close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a route or the cheapest way', askPh: 'e.g. from Rehab to Ramses', askGo: 'Ask',
+Object.assign(D.en, { askOsm: (n, w) => 'Found "' + n + '" on OpenStreetMap' + (w ? ' (' + w + ')' : '') + ', not in our local data.', askComm: (a, b) => 'Microbus (unofficial, community source) from ' + a + ' to ' + b + '.', askNoDirect: 'No direct route in our data between these two places.', askTransfer: 'Possible with a change (community-sourced lines):', askVia: (a, h, b) => 'Microbus from ' + a + ' to ' + h + ', then a microbus from ' + h + ' to ' + b, askNearA: (h, k) => 'Closest known point to your start: ' + h + ' (about ' + k + ' km).', askNearB: (h, k) => 'Closest to your destination: ' + h + ' (about ' + k + ' km).', askNearMetro: (n, m) => 'Nearest metro station at the start: ' + n + ' (' + m + ' m).', askNearMetroB: (n, m) => 'Nearest metro station at the destination: ' + n + ' (' + m + ' m).', askTryGm: 'Try the result tabs below or the Google Maps button, or add the line from the "Add a line" tab.', askRoutesThrough: (n) => 'Community-sourced microbuses linking ' + n + ' with:', askFromOrTo: 'Going from it or to it?', askFromWord: 'from', askToWord: 'to', askBrtHow: 'Open the BRT tab and pick the start and end stations; it counts the stations and shows the fare.', brtCross: 'The two stations are in different phases, so I cannot count the stations between them.', brtPrice: (p) => 'Fare ' + p + ' EGP', askMonoHow: 'Ask for a trip between two monorail stations, e.g. from Golden Square to Stadium, or open the Monorail tab and pick the two stations.', monoFrom: 'From station', monoTo: 'To station', monoSame: 'Pick two different stations.', monoRes: (a, b, n) => 'From ' + a + ' to ' + b + ': ' + n + ' stations', monoPrice: (lo, hi) => 'Fare ' + lo + ' to ' + hi + ' EGP', close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a route or the cheapest way', askPh: 'e.g. from Rehab to Ramses', askGo: 'Ask',
   monoName: 'East Nile Monorail', brtName: 'Bus Rapid Transit (BRT)', egp: 'EGP', fareEgp: 'Fare (EGP)', stationsN: 'Stations', upTo: (n) => 'Up to ' + n,
   monoInfo: 'From Stadium (Nasr City) to Justice City (New Administrative Capital), 22 stations. Passenger service began 6 May 2026. Connects to Metro Line 3 at Stadium.',
   monoFareNote: 'Fare depends on the number of stations. First number is the standard fare, the second is a lower tier in the same source (we do not know who it applies to). Journey time is an estimate (assumed speed and wait).',
@@ -1470,5 +1488,73 @@ Object.assign(D.en, { askComm: (a, b) => 'Microbus (unofficial, community source
 Object.assign(D.ar.cats, { mono: 'مونوريل', brt: 'أتوبيس ترددي' }); Object.assign(D.en.cats, { mono: 'Monorail', brt: 'BRT' });
 Object.assign(D.ar.note, { mono: '', micro: '', brt: '' }); Object.assign(D.en.note, { mono: '', micro: '', brt: '' });
 Object.assign(D.ar.AG, { MONO: 'مونوريل شرق النيل' }); Object.assign(D.en.AG, { MONO: 'East Nile Monorail' });
+
+// ---- saved places, recent trips, nearest stop, comparison, corrections ----
+const LS = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const slim = (p) => ({ lat: p.lat, lon: p.lon, type: p.type, ar: p.ar, en: p.en, areaAr: p.areaAr, areaEn: p.areaEn, hub: p.hub, osm: p.osm, where: p.where });
+const _setPlace = setPlace; setPlace = function (w, p) { if (p) state.last = p; _setPlace(w, p); };
+function addRecent() {
+  if (!state.from || !state.to) return;
+  const f = slim(state.from), tt = slim(state.to), same = (a, b) => Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lon - b.lon) < 1e-5;
+  const l = LS.get('mw-recent', []).filter((x) => !(same(x.f, f) && same(x.t, tt)));
+  l.unshift({ f, t: tt }); LS.set('mw-recent', l.slice(0, 5)); renderQuick();
+}
+function renderQuick() {
+  const home = LS.get('mw-home'), work = LS.get('mw-work'), rec = LS.get('mw-recent', []), q = $('quick'); if (!q) return;
+  const lab = (p) => placeLabel(p);
+  let h = '<div class="row wrap">';
+  h += home ? '<button class="chip" data-act="use" data-k="home" type="button">' + esc(t('home')) + ': ' + esc(lab(home)) + '</button>' : '';
+  h += work ? '<button class="chip" data-act="use" data-k="work" type="button">' + esc(t('work')) + ': ' + esc(lab(work)) + '</button>' : '';
+  if (state.last) h += '<button class="chip" data-act="save" data-k="home" type="button">' + esc(t('saveHome')) + '</button><button class="chip" data-act="save" data-k="work" type="button">' + esc(t('saveWork')) + '</button>';
+  h += '</div>';
+  if (rec.length) h += '<div class="src">' + t('recent') + '</div><div class="row wrap">' + rec.map((x, i) => '<button class="chip" data-act="rec" data-k="' + i + '" type="button">' + esc(lab(x.f) + (lang === 'ar' ? ' ← ' : ' → ') + lab(x.t)) + '</button>').join('') + '</div>';
+  if (state.geo) h += '<div class="card">' + state.geo + '</div>';
+  else if (navigator.geolocation) h += '<div class="row wrap"><button class="chip" data-act="geo" type="button">' + esc(t('nearBtn')) + '</button></div>';
+  q.innerHTML = h;
+}
+$('quick').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const k = b.dataset.k;
+  if (b.dataset.act === 'use') { const p = LS.get('mw-' + k); if (p) setPlace(!state.from ? 'from' : 'to', p); }
+  else if (b.dataset.act === 'save') { if (state.last) { LS.set('mw-' + k, slim(state.last)); renderQuick(); } }
+  else if (b.dataset.act === 'rec') { const x = LS.get('mw-recent', [])[+k]; if (x) { state.from = x.f; state.to = null; setPlace('from', x.f); setPlace('to', x.t); } }
+  else if (b.dataset.act === 'geo') askGeo();
+  else if (b.dataset.act === 'here') { setPlace('from', { lat: +b.dataset.la, lon: +b.dataset.lo, type: 'me' }); }
+});
+function askGeo() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition((pos) => {
+    const la = pos.coords.latitude, lo = pos.coords.longitude; let near = net.near(la, lo, 1500).sort((a, b) => a[1] - b[1])[0];
+    const nm = near ? stopLabel(near[0]) : null;
+    state.geo = (near ? '<b>' + esc(t('nearStop', nm, num(Math.round(near[1])))) + '</b>' : esc(t('nearNone'))) + '<div class="row wrap"><button class="chip" data-act="here" data-la="' + la + '" data-lo="' + lo + '" type="button">' + esc(t('startHere')) + '</button></div>';
+    renderQuick();
+  }, () => { state.geo = esc(t('geoFail')); renderQuick(); }, { enableHighAccuracy: true, timeout: 10000 });
+}
+if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then((r) => { if (r.state === 'granted') askGeo(); }).catch(() => {});
+function compareBlock() {
+  const c = (state.all.fast || []).map((it) => ({ it, fare: tripFare(it), min: it.minutes, rides: it.rides }));
+  if (state.walk && state.walk.dist <= 2500 && !c.some((x) => x.rides === 0)) c.push({ it: null, fare: { tot: 0, unknown: false }, min: state.walk.dist / 80, rides: 0 });
+  if (!c.length) return '';
+  const fastest = c.slice().sort((a, b) => a.min - b.min)[0], fewest = c.slice().sort((a, b) => a.rides - b.rides || a.min - b.min)[0];
+  const known = c.filter((x) => !x.fare.unknown).sort((a, b) => a.fare.tot - b.fare.tot || a.min - b.min), cheap = known[0];
+  const card = (label, x) => '<div class="cmp"' + (x && x.it ? ' data-i="' + state.all.fast.indexOf(x.it) + '"' : '') + '><b>' + label + '</b>' + (x ? '<div>' + t('aboutMin', num(mins(x.min))) + '</div><div class="src">' + (x.rides ? t('ridesN', num(x.rides)) : t('walkOnly')) + '</div><div class="src">' + (x.fare.unknown ? t('fareUnk') : t('fareKnown', num(x.fare.tot))) + '</div>' : '<div class="src">' + t('cheapNone') + '</div>') + '</div>';
+  return '<div class="cmps">' + card(t('optFast'), fastest) + card(t('optFewest'), fewest) + card(t('optCheap'), cheap) + '</div>';
+}
+document.addEventListener('click', (e) => { const c = e.target.closest('.cmp[data-i]'); if (c && $('results').contains(c)) { state.active = +c.dataset.i; render(); } });
+const ISSUE = 'https://github.com/ziadmostafaali/mshwarak/issues/new';
+const reportUrl = (title, body) => ISSUE + '?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body + '\n\n' + (location.pathname + location.search));
+function commExtra(r, a, b) {
+  const key = r[0] + '-' + r[1], fares = LS.get('mw-fares', {}), mine = fares[key];
+  return '<div class="sub">' + (mine ? esc(t('fareMine', mine)) : t('fareNone')) + '</div><div class="row"><input class="fare-in" type="number" inputmode="numeric" placeholder="' + esc(t('farePh')) + '" data-k="' + key + '"><button class="sm fare-save" data-k="' + key + '" type="button">' + t('fareSave') + '</button></div>' +
+    '<div class="src"><a href="' + esc(reportUrl(t('repTitle', a, b), t('repBody') + '\n' + a + ' <-> ' + b + '\n' + (SRC[r[2]] ? SRC[r[2]][2] : ''))) + '" target="_blank" rel="noopener">' + t('repLink') + '</a></div>';
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.fare-save'); if (!b) return; const i = b.parentNode.querySelector('.fare-in'), v = (i.value || '').trim(); const f = LS.get('mw-fares', {}); if (v) f[b.dataset.k] = v; else delete f[b.dataset.k]; LS.set('mw-fares', f); render(); });
+Object.assign(D.ar, { aboutMin: (n) => 'حوالي ' + n + ' دقيقة', home: 'البيت', work: 'الشغل', saveHome: 'احفظ المكان ده كبيت', saveWork: 'احفظ المكان ده كشغل', recent: 'آخر رحلاتك (على موبايلك بس)', nearBtn: 'اعرف أقرب موقف ليا', nearStop: (n, m) => 'أقرب موقف/محطة: ' + n + ' (حوالي ' + m + ' متر)', nearNone: 'مفيش موقف في بياناتنا قريب منك.', startHere: 'ابدأ من موقعي',
+  optFast: 'الأسرع', optFewest: 'أقل تغييرات', optCheap: 'الأرخص', ridesN: (n) => n + ' ركبة', fareUnk: 'الأجرة غير موثقة', fareKnown: (n) => 'الأجرة ' + n + ' جنيه', cheapNone: 'مفيش خيار بأجرة موثقة (أجرة المترو والأتوبيس والميكروباص مش عندنا).',
+  fareNone: 'الأجرة: مش مذكورة في المصدر.', fareMine: (x) => 'أجرتك: حوالي ' + x + ' جنيه (من عندك، محفوظة على موبايلك، تقريبية)', farePh: 'الأجرة اللي دفعتها (جنيه)', fareSave: 'احفظ',
+  repLink: 'أبلغ عن خطأ أو تصحيح', repTitle: (a, b) => 'تصحيح: ' + a + ' - ' + b, repBody: 'إيه الغلط؟ وإيه الصح (اسم الموقف، الشوارع، الأجرة، آخر ميعاد)؟' });
+Object.assign(D.en, { aboutMin: (n) => 'about ' + n + ' min', home: 'Home', work: 'Work', saveHome: 'Save this place as home', saveWork: 'Save this place as work', recent: 'Your last trips (on this phone only)', nearBtn: 'Find my nearest stop', nearStop: (n, m) => 'Nearest stop/station: ' + n + ' (about ' + m + ' m)', nearNone: 'No stop in our data near you.', startHere: 'Start from my location',
+  optFast: 'Fastest', optFewest: 'Fewest changes', optCheap: 'Cheapest', ridesN: (n) => n + ' ride(s)', fareUnk: 'Fare not documented', fareKnown: (n) => 'Fare ' + n + ' EGP', cheapNone: 'No option with a documented fare (metro, bus and microbus fares are not in our data).',
+  fareNone: 'Fare: not stated in the source.', fareMine: (x) => 'Your fare: about ' + x + ' EGP (from you, saved on this phone, approximate)', farePh: 'Fare you paid (EGP)', fareSave: 'Save',
+  repLink: 'Report a mistake or correction', repTitle: (a, b) => 'Correction: ' + a + ' - ' + b, repBody: 'What is wrong, and what is right (stop name, streets, fare, last departure)?' });
 applyLang();
 </script></body></html>
