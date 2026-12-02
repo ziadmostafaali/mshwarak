@@ -680,6 +680,7 @@ a.btn{display:inline-block;border:1px solid #2f7d6d;color:#2f7d6d;border-radius:
 .bub{padding:8px 10px;border-radius:8px;margin:6px 0;background:#f4efec;font-size:14px}.bub.me{background:#2f7d6d;color:#fff}.chip{display:inline-block;border:1px solid #d9d6d6;border-radius:14px;padding:4px 10px;margin:3px;font-size:13px;background:#fff}
 table.fare{border-collapse:collapse;width:100%;font-size:14px}table.fare td,table.fare th{border-bottom:1px solid #eae9ea;padding:4px 6px;text-align:start}
 body{padding-bottom:84px}
+body{padding-bottom:120px}#ask-fab{padding:10px 14px;font-size:14px}
 </style></head><body>
 <header><h1 data-i="title">مشوارك</h1><span class="src" data-i="sub">نسخة تجريبية</span><button class="sm" id="lang-btn" type="button">English</button></header>
 <nav><button data-tab="map" class="on" data-i="tMap">دوّر</button><button data-tab="add" data-i="tAdd">ضيف خط</button><button data-tab="about" data-i="tAbout">البيانات</button></nav>
@@ -1157,7 +1158,7 @@ function metroBox() {
   const a = nearestMetro(state.from), b = nearestMetro(state.to);
   const nm = (x) => { const p = x.stop.name.split(' / '); return lang === 'ar' ? p[0] : (p[1] || p[0]); };
   const row = (h, x) => '<div class="sub">' + h + ' <b>' + esc(nm(x)) + '</b>' + (lang === 'ar' ? '، ' : ', ') + (x.d > 5000 ? t('far', num((x.d * 1.3 / 1000).toFixed(1))) : walkTxt(x.d)) + '</div>';
-  return '<div class="card"><b>' + t('metroH') + '</b>' + row(t('metroFrom'), a) + row(t('metroTo'), b) + '<div class="src">' + t('approx') + '</div></div><div class="card"><b>' + t('monoH') + '</b><div class="sub">' + t('monoT') + '</div><div class="src"><a href="https://en.wikipedia.org/wiki/Cairo_Monorail" target="_blank" rel="noopener">' + t('monoS') + '</a></div></div>';
+  return '<div class="card"><b>' + t('metroH') + '</b>' + row(t('metroFrom'), a) + row(t('metroTo'), b) + '<div class="src">' + t('approx') + '</div></div>';
 }
 function afterMetro(it) { // what to do after the last metro ride
   const rides = it.legs.filter((l) => l.type === 'ride'), last = rides[rides.length - 1];
@@ -1233,9 +1234,9 @@ function render() {
   out.appendChild(tabs);
   if (t('note')[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = t('note')[state.cat]; out.appendChild(n); }
   if (state.cat === 'walk') { renderWalk(out); drawWalk(); return; }
-  if (state.cat === 'brt') { out.insertAdjacentHTML('beforeend', brtBox()); layer.clearLayers(); return; }
+  if (state.cat === 'mono') { out.insertAdjacentHTML('beforeend', monoBox()); bindMono(); return; }
+  if (state.cat === 'brt') { out.insertAdjacentHTML('beforeend', brtBox()); bindBrt(); layer.clearLayers(); return; }
   if (state.cat === 'metro') out.insertAdjacentHTML('beforeend', metroBox());
-  if (state.cat === 'mono') out.insertAdjacentHTML('beforeend', monoBox());
   if (!state.results.length) {
     const A = areaName(state.from), B = areaName(state.to);
     const msg = state.cat === 'fast' ? t('emptyFast') : state.cat === 'micro' ? t('emptyMicro', A, B) : state.cat === 'bus' ? t('emptyBus', A, B) : state.cat === 'mono' ? t('emptyMono', A, B) : t('emptyMetro', A, B);
@@ -1293,19 +1294,38 @@ const monoFare = (hops) => { for (const f of MONO_FARE) if (hops <= f[0]) return
 const brtFare = (n) => { for (const f of BRT_FARE) if (n <= f[0]) return f[1]; return BRT_FARE[BRT_FARE.length - 1][1]; };
 const srcLinks = (L) => L.map((x) => '<a href="' + x[2] + '" target="_blank" rel="noopener">' + esc(x[lang === 'ar' ? 0 : 1]) + '</a>').join(' · ');
 function fareTable(rows, unit, hdr) { return '<table class="fare"><tr><th>' + hdr + '</th><th>' + t('fareEgp') + '</th></tr>' + rows.map((r) => '<tr><td>' + esc(r[0]) + '</td><td>' + num(r[1]) + (r[2] != null ? ' / ' + num(r[2]) : '') + '</td></tr>').join('') + '</table>'; }
+function nearMono(pt) { let bi = 0, bd = 1e12; MONO.forEach((m, i) => { const d = haversine(pt.lat, pt.lon, m[2], m[3]); if (d < bd) { bd = d; bi = i; } }); return bi; }
 function monoBox() {
-  const rows = MONO_FARE.map((f, i) => [t('upTo', num(f[0])), f[1], f[2]]);
-  let h = '<div class="card"><b>' + t('monoName') + '</b><div class="sub">' + t('monoInfo') + '</div>' + fareTable(rows, '', t('stationsN')) + '<div class="src">' + t('monoFareNote') + '</div>';
-  h += '<div class="src">' + t('monoStLabel') + ' ' + MONO.map((m) => esc(m[lang === 'ar' ? 0 : 1])).join(lang === 'ar' ? '، ' : ', ') + '</div><div class="src">' + t('src') + ' ' + srcLinks(MONO_SRC) + '</div></div>';
-  return h;
+  if (state.monoA == null) state.monoA = state.from ? nearMono(state.from) : 0;
+  if (state.monoB == null) state.monoB = state.to ? nearMono(state.to) : MONO.length - 1;
+  const opts = (sel) => MONO.map((m, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(m[lang === 'ar' ? 0 : 1]) + '</option>').join('');
+  return '<div class="card"><label class="sub">' + t('monoFrom') + '</label><select id="mono-a">' + opts(state.monoA) + '</select><label class="sub">' + t('monoTo') + '</label><select id="mono-b">' + opts(state.monoB) + '</select><div id="mono-res"></div></div>';
 }
+function monoCalc() {
+  const a = state.monoA, b = state.monoB, n = Math.abs(a - b), res = $('mono-res'); if (!res) return;
+  const nm = (i) => MONO[i][lang === 'ar' ? 0 : 1];
+  if (!n) res.innerHTML = '<div class="sub">' + t('monoSame') + '</div>';
+  else { const f = monoFare(n); res.innerHTML = '<b>' + esc(t('monoRes', nm(a), nm(b), num(n))) + '</b><div><b>' + esc(t('monoPrice', num(f[2]), num(f[1]))) + '</b></div>'; }
+  layer.clearLayers(); const lo = Math.min(a, b), hi = Math.max(a, b), pts = MONO.slice(lo, hi + 1).map((m) => [m[2], m[3]]);
+  L.polyline(pts, { color: '#2f7d6d', weight: 5 }).addTo(layer);
+  [a, b].forEach((i) => L.circleMarker([MONO[i][2], MONO[i][3]], { radius: 6, color: '#2f7d6d', fillColor: '#fff', fillOpacity: 1, weight: 2 }).bindTooltip(nm(i)).addTo(layer));
+  map.fitBounds(pts.length > 1 ? pts : [pts[0], pts[0]], { padding: [30, 30], maxZoom: 15 });
+}
+function bindMono() { $('mono-a').onchange = (e) => { state.monoA = +e.target.value; monoCalc(); }; $('mono-b').onchange = (e) => { state.monoB = +e.target.value; monoCalc(); }; monoCalc(); }
+const BRT_OPEN = [...BRT1.map((n, i) => ({ n, ph: 1, i })), ...BRT2.filter((n) => !/لسه/.test(n)).map((n, i) => ({ n, ph: 2, i }))];
 function brtBox() {
-  const rows = BRT_FARE.map((f) => [t('upTo', num(f[0])), f[1]]);
+  if (state.brtA == null) state.brtA = 0; if (state.brtB == null) state.brtB = BRT1.length - 1;
+  const opts = (sel) => BRT_OPEN.map((x, k) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(x.n) + '</option>').join('');
   const lst = (a) => '<div class="sub">' + a.map((x, i) => num(i + 1) + '. ' + esc(x)).join('<br>') + '</div>';
-  return '<div class="card warn"><b>' + t('brtWarn') + '</b></div><div class="card"><b>' + t('brtName') + '</b><div class="sub">' + t('brtInfo') + '</div>' + fareTable(rows, '', t('stationsN')) +
-    '<div class="src">' + t('brtHours') + '</div></div><div class="card"><b>' + t('brtP1') + '</b>' + lst(BRT1) + '</div><div class="card"><b>' + t('brtP2') + '</b>' + lst(BRT2) + '</div>' +
-    '<div class="card"><div class="src">' + t('brtIx') + '</div><div class="src">' + t('src') + ' ' + srcLinks(BRT_SRC) + '</div></div>';
+  return '<div class="card"><b>' + t('brtP1') + '</b>' + lst(BRT1) + '</div><div class="card"><b>' + t('brtP2') + '</b>' + lst(BRT2) + '</div>' + '<div class="card"><label class="sub">' + t('monoFrom') + '</label><select id="brt-a">' + opts(state.brtA) + '</select><label class="sub">' + t('monoTo') + '</label><select id="brt-b">' + opts(state.brtB) + '</select><div id="brt-res"></div></div>';
 }
+function brtCalc() {
+  const a = BRT_OPEN[state.brtA], b = BRT_OPEN[state.brtB], res = $('brt-res');
+  if (a === b) res.innerHTML = '<div class="sub">' + t('monoSame') + '</div>';
+  else if (a.ph !== b.ph) res.innerHTML = '<div class="sub">' + t('brtCross') + '</div>';
+  else { const n = Math.abs(a.i - b.i); res.innerHTML = '<b>' + esc(t('monoRes', a.n, b.n, num(n))) + '</b><div><b>' + esc(t('brtPrice', num(brtFare(n)))) + '</b></div>'; }
+}
+function bindBrt() { $('brt-a').onchange = (e) => { state.brtA = +e.target.value; brtCalc(); }; $('brt-b').onchange = (e) => { state.brtB = +e.target.value; brtCalc(); }; brtCalc(); }
 // rule-based assistant: answers only from the data inside this page
 function addBub(txt, me, html) { const d = document.createElement('div'); d.className = 'bub' + (me ? ' me' : ''); if (html) d.innerHTML = txt; else d.textContent = txt; $('ask-log').appendChild(d); $('ask-log').scrollTop = 1e9; return d; }
 const nz = (s) => normalizeArabic(s);
@@ -1339,7 +1359,7 @@ function answer(qRaw) {
     return h + '<br><span class="src">' + t('askSeeTabs') + '</span>';
   }
   if (/ترددي|brt/i.test(qRaw)) { return '<b>' + t('brtName') + '</b><br>' + t('brtInfo') + '<br>' + BRT_FARE.map((f) => t('upTo', num(f[0])) + ': ' + num(f[1]) + ' ' + t('egp')).join('<br>') + '<br><span class="src">' + t('brtWarn') + '</span>'; }
-  if (/مونوريل|monorail/i.test(qRaw)) { return '<b>' + t('monoName') + '</b><br>' + t('monoInfo') + '<br>' + MONO_FARE.map((f) => t('upTo', num(f[0])) + ': ' + num(f[1]) + ' ' + t('egp')).join('<br>') + '<br><span class="src">' + t('monoFareNote') + '</span>'; }
+  if (/مونوريل|monorail/i.test(qRaw)) return t('askMonoHow');
   if (cheap) return t('askCheapGen', num(MONO_FARE[0][1]), num(BRT_FARE[0][1]));
   return t('askHelp');
 }
@@ -1348,7 +1368,7 @@ $('ask-fab').onclick = () => { $('ask').hidden = false; $('ask-fab').hidden = tr
 $('ask-x').onclick = () => { $('ask').hidden = true; $('ask-fab').hidden = false; };
 $('ask-go').onclick = ask; $('ask-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
 $('ask-log').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { $('ask-in').value = c.dataset.q; ask(); } });
-Object.assign(D.ar, { close: 'إغلاق', askBtn: 'اسأل مشوارك', askH: 'اسأل عن طريق أو أرخص طريق', askPh: 'مثلا: من الرحاب إلى رمسيس', askGo: 'اسأل',
+Object.assign(D.ar, { brtCross: 'المحطتين في مرحلتين مختلفتين، ومقدرش أحسب عدد المحطات بينهم.', brtPrice: (p) => 'السعر ' + p + ' جنيه', askMonoHow: 'اكتب من محطة مونوريل لمحطة تانية، مثلا: من جولدن سكوير إلى استاد القاهرة. أو افتح تبويب المونوريل واختار المحطتين.', monoFrom: 'من محطة', monoTo: 'إلى محطة', monoSame: 'اختار محطتين مختلفتين.', monoRes: (a, b, n, k) => 'من محطة ' + a + ' إلى محطة ' + b + ': ' + (k = Number(String(n).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))), k == 1 ? 'محطة واحدة' : k == 2 ? 'محطتين' : n + (k <= 10 ? ' محطات' : ' محطة')), monoPrice: (lo, hi) => 'السعر من ' + lo + ' إلى ' + hi + ' جنيه', close: 'إغلاق', askBtn: 'اسأل مشوارك', askH: 'اسأل عن طريق أو أرخص طريق', askPh: 'مثلا: من الرحاب إلى رمسيس', askGo: 'اسأل',
   monoName: 'مونوريل شرق النيل', brtName: 'الأتوبيس الترددي (BRT)', egp: 'جنيه', fareEgp: 'الأجرة (جنيه)', stationsN: 'عدد المحطات', upTo: (n) => 'لحد ' + n + ' محطة',
   monoInfo: 'من استاد القاهرة (مدينة نصر) لحد مدينة العدالة (العاصمة الإدارية)، 22 محطة. بدأ تشغيل الركاب 6 مايو 2026. بيتقابل مع مترو الخط 3 عند محطة استاد القاهرة.',
   monoFareNote: 'الأجرة حسب عدد المحطات. الرقم الأول هو السعر العادي والتاني فئة أقل مذكورة في نفس المصدر ومش عارفين مين بياخدها. الوقت المحسوب تقديري (سرعة وانتظار افتراضيين).',
@@ -1365,7 +1385,7 @@ Object.assign(D.ar, { close: 'إغلاق', askBtn: 'اسأل مشوارك', askH
   askCheapH: 'الأرخص:', askWalkFree: (mn, d) => 'مشي: ببلاش (' + d + '، حوالي ' + mn + ' دقيقة).', askMonoFare: (n, k) => 'مونوريل: ' + n + ' جنيه (' + k + ' محطة).', askCheapNote: 'مقدرش أقارن بالميكروباص والمترو لأن أسعارهم مش في بياناتنا.', askSeeTabs: 'التفاصيل في تبويبات النتائج تحت.',
   askCheapGen: (m, b) => 'أرخص مواصلة أقدر أأكدها من بياناتنا: المشي (ببلاش)، وبعده الأتوبيس الترددي من ' + b + ' جنيه، والمونوريل من ' + m + ' جنيه. أسعار المترو والميكروباص مش عندنا. اكتب "من ... إلى ..." وأقولك على طريق معين.',
   askHelp: 'اكتب مثلا: "من الرحاب إلى رمسيس" أو "أرخص طريق من التجمع الخامس إلى مدينة نصر" أو "أسعار المونوريل" أو "الأتوبيس الترددي".' });
-Object.assign(D.en, { close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a route or the cheapest way', askPh: 'e.g. from Rehab to Ramses', askGo: 'Ask',
+Object.assign(D.en, { brtCross: 'The two stations are in different phases, so I cannot count the stations between them.', brtPrice: (p) => 'Fare ' + p + ' EGP', askMonoHow: 'Ask for a trip between two monorail stations, e.g. from Golden Square to Stadium, or open the Monorail tab and pick the two stations.', monoFrom: 'From station', monoTo: 'To station', monoSame: 'Pick two different stations.', monoRes: (a, b, n) => 'From ' + a + ' to ' + b + ': ' + n + ' stations', monoPrice: (lo, hi) => 'Fare ' + lo + ' to ' + hi + ' EGP', close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a route or the cheapest way', askPh: 'e.g. from Rehab to Ramses', askGo: 'Ask',
   monoName: 'East Nile Monorail', brtName: 'Bus Rapid Transit (BRT)', egp: 'EGP', fareEgp: 'Fare (EGP)', stationsN: 'Stations', upTo: (n) => 'Up to ' + n,
   monoInfo: 'From Stadium (Nasr City) to Justice City (New Administrative Capital), 22 stations. Passenger service began 6 May 2026. Connects to Metro Line 3 at Stadium.',
   monoFareNote: 'Fare depends on the number of stations. First number is the standard fare, the second is a lower tier in the same source (we do not know who it applies to). Journey time is an estimate (assumed speed and wait).',
@@ -1383,7 +1403,7 @@ Object.assign(D.en, { close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a
   askCheapGen: (m, b) => 'The cheapest I can confirm from our data: walking (free), then the BRT from ' + b + ' EGP, then the monorail from ' + m + ' EGP. Metro and microbus fares are not in our data. Type "from ... to ..." for a specific route.',
   askHelp: 'Try: "from Rehab to Ramses", "cheapest way from Fifth Settlement to Nasr City", "monorail fares" or "BRT".' });
 Object.assign(D.ar.cats, { mono: 'مونوريل', brt: 'أتوبيس ترددي' }); Object.assign(D.en.cats, { mono: 'Monorail', brt: 'BRT' });
-Object.assign(D.ar.note, { mono: 'مونوريل شرق النيل فقط.', brt: 'بدون تخطيط على الخريطة (الإحداثيات مش متحقق منها).' }); Object.assign(D.en.note, { mono: 'East Nile Monorail only.', brt: 'No map routing (coordinates not verified).' });
+Object.assign(D.ar.note, { mono: '', brt: '' }); Object.assign(D.en.note, { mono: '', brt: '' });
 Object.assign(D.ar.AG, { MONO: 'مونوريل شرق النيل' }); Object.assign(D.en.AG, { MONO: 'East Nile Monorail' });
 applyLang();
 </script></body></html>
