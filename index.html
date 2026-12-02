@@ -1336,14 +1336,34 @@ function bindBrt() { $('brt-a').onchange = (e) => { state.brtA = +e.target.value
 // rule-based assistant: answers only from the data inside this page
 function addBub(txt, me, html) { const d = document.createElement('div'); d.className = 'bub' + (me ? ' me' : ''); if (html) d.innerHTML = txt; else d.textContent = txt; $('ask-log').appendChild(d); $('ask-log').scrollTop = 1e9; return d; }
 const nz = (s) => normalizeArabic(s);
-function findPlace(q) { q = q.trim().replace(/[؟?!.،,]+$/g, '').trim(); if (q.length < 2) return null; const rs = net.search(q, 6, lang); return rs.find((r) => nz(r.label).includes(nz(q))) || rs[0] || null; }
+const lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+const HUB_ALIAS = { 'التجمع': 'tag5', 'تجمع': 'tag5', 'التجمع الخامس': 'tag5', 'الخامس': 'tag5', 'احياء التجمع': 'tag5', 'احياء التجمع الخامس': 'tag5', 'القاهره الجديده': 'tag5', 'القاهرة الجديدة': 'tag5', 'التجمع الاول': 'tag1', 'الاول': 'tag1', 'التجمع الاولي': 'tag1', 'التجمع الثالث': 'tag3', 'التجمع التالت': 'tag3', 'الثالث': 'tag3', 'fifth settlement': 'tag5', 'new cairo': 'tag5', 'tagamoa': 'tag5', 'tagamo3': 'tag5', 'first settlement': 'tag1', 'third settlement': 'tag3', 'rehab': 'rehab', 'el rehab': 'rehab', 'مدينه نصر': null };
+const hubPlace = (k) => ({ lat: HUBS[k][2], lon: HUBS[k][3], type: 'area', ar: HUBS[k][0], en: HUBS[k][1], label: HUBS[k][lang === 'ar' ? 0 : 1], hub: k });
+const hubKeys = Object.keys(HUBS);
+const hubNames = (k) => [nz(HUBS[k][0]).replace(/\(.*?\)/g, '').trim(), nz(HUBS[k][1]).replace(/\(.*?\)/g, '').trim()];
+function findPlace(q) {
+  q = q.trim().replace(/[؟?!.،,]+$/g, '').replace(/^(في|ف|عند|منطقه|منطقة)\s+/, '').trim(); if (q.length < 2) return null;
+  const nq = nz(q);
+  for (const [a, k] of Object.entries(HUB_ALIAS)) if (k && nz(a) === nq) return hubPlace(k);
+  for (const k of hubKeys) if (hubNames(k).some((n) => n === nq || (nq.length >= 4 && n.split(' ').includes(nq)))) return hubPlace(k);
+  const rs = net.search(q, 6, lang), hit = rs.find((r) => nz(r.label).includes(nq));
+  if (hit) return hit;
+  // fuzzy: nearest known name (typos, missing words)
+  let best = null, bd = 99;
+  const tryName = (name, mk) => { const n = nz(name), d = lev(nq, n), lim = Math.max(1, Math.floor(nq.length / 4)); if (d <= lim && d < bd) { bd = d; best = mk(); } };
+  for (const k of hubKeys) for (const n of HUBS[k].slice(0, 2)) tryName(n.replace(/\(.*?\)/g, ''), () => hubPlace(k));
+  for (const a of net.areas) for (const n of [a[0], a[1]]) tryName(n, () => net.search(a[0], 1, lang)[0] || null);
+  if (best) return best;
+  return rs[0] || null;
+}
 function parseTrip(q) {
-  let m = q.match(/(?:من|from)\s+(.+?)\s+(?:إلى|الى|to|->)\s+(.+)/i);
-  if (m) return [m[1], [m[2]]];
-  m = q.match(/(?:من)\s+(.+?)\s+ل\s*(\S.*)/);
-  if (m) return [m[1], [m[2], 'ل' + m[2]]];
-  m = q.match(/(.+?)\s+(?:إلى|الى|to)\s+(.+)/i);
-  if (m) return [m[1], [m[2]]];
+  q = q.replace(/[؟?]+$/g, '').trim();
+  let m = q.match(/(?:ازاي|إزاي|عايز|عاوز|اريد|أريد)?\s*(?:اروح|أروح|رايح|اوصل|أوصل|go to|get to)\s+(?:ل|لـ|الى|إلى)?\s*(.+?)\s+(?:من|from)\s+(.+)/i);
+  if (m) return [m[2], [m[1]]];
+  m = q.match(/(?:من|from)\s+(.+?)\s+(?:إلى|الى|to|->|←)\s+(.+)/i); if (m) return [m[1], [m[2]]];
+  m = q.match(/(?:من)\s+(.+?)\s+ل\s*(\S.*)/); if (m) return [m[1], [m[2], 'ل' + m[2]]];
+  m = q.match(/(.+?)\s+(?:إلى|الى|to|->|←)\s+(.+)/i); if (m) return [m[1], [m[2]]];
+  m = q.match(/(?:اروح|أروح|رايح|go to|to)\s+(?:ل|لـ|الى|إلى)?\s*(.+)/i); if (m) return [null, [m[1]]];
   return null;
 }
 function describeRoute(it) {
@@ -1352,21 +1372,59 @@ function describeRoute(it) {
   return rides.map((l) => title(l) + ' (' + sn(l.from) + (lang === 'ar' ? ' ← ' : ' → ') + sn(l.to) + ')').join(' + ');
 }
 function tripFare(it) { let tot = 0, unknown = false; for (const l of it.legs) if (l.type === 'ride') { if (l.agency === 'MONO') tot += monoFare(l.nStops)[1]; else unknown = true; } return { tot, unknown }; }
+const hubLabel = (k) => HUBS[k][lang === 'ar' ? 0 : 1];
+const nearHubs = (pt, maxKm) => hubKeys.map((k) => [k, haversine(pt.lat, pt.lon, HUBS[k][2], HUBS[k][3]) / 1000]).filter((x) => x[1] <= maxKm).sort((x, y) => x[1] - y[1]);
+function commVia(F, T) { // two community microbus legs through a shared hub (both legs are real entries in the data)
+  const out = [];
+  for (const r1 of COMM) for (const [a, h] of [[r1[0], r1[1]], [r1[1], r1[0]]]) { if (!F.includes(a) || F.includes(h) || T.includes(h)) continue;
+    for (const r2 of COMM) if ((r2[0] === h && T.includes(r2[1])) || (r2[1] === h && T.includes(r2[0]))) out.push({ a, h, b: r2[0] === h ? r2[1] : r2[0], s1: r1[2], s2: r2[2] }); }
+  const seen = new Set(); return out.filter((o) => { const k = o.a + o.h + o.b; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
+}
+function tripAnswer(a, b, cheap) {
+  setPlace('from', a); setPlace('to', b);
+  const fast = state.all.fast || [], walk = state.walk, hits = commHits();
+  let h = '<b>' + esc(t('askTrip', placeLabel(a), placeLabel(b))) + '</b><br>';
+  if (fast[0]) { h += t('askFast', num(mins(fast[0].minutes))) + ' ' + esc(describeRoute(fast[0])); const f = tripFare(fast[0]); if (f.tot) h += '<br>' + t('askFareKnown', num(f.tot)) + (f.unknown ? ' ' + t('askFareUnk') : ''); else if (f.unknown) h += '<br>' + t('askFareUnk'); }
+  for (const { r, rev } of hits) h += '<br>' + esc(t('askComm', hubLabel(rev ? r[1] : r[0]), hubLabel(rev ? r[0] : r[1]))) + (r[lang === 'ar' ? 3 : 4] ? ' (' + esc(r[lang === 'ar' ? 3 : 4]) + ')' : '');
+  if (!fast[0] && !hits.length) {
+    const FH = nearHubs(a, 6).slice(0, 1).map((x) => x[0]), TH = nearHubs(b, 6).slice(0, 1).map((x) => x[0]), via = (FH.length && TH.length && FH[0] !== TH[0]) ? commVia(FH, TH) : [];
+    h += t('askNoDirect') + '<br>';
+    if (via.length) h += '<b>' + t('askTransfer') + '</b>' + via.map((o) => '<br>• ' + esc(t('askVia', hubLabel(o.a), hubLabel(o.h), hubLabel(o.b)))).join('');
+    else {
+      const na = nearHubs(a, 12)[0], nb = nearHubs(b, 12)[0];
+      if (na) h += '<br>' + esc(t('askNearA', hubLabel(na[0]), num(na[1].toFixed(1))));
+      if (nb) h += '<br>' + esc(t('askNearB', hubLabel(nb[0]), num(nb[1].toFixed(1))));
+      const ma = nearestMetro(a), mb = nearestMetro(b);
+      if (ma && ma.d < 3000) h += '<br>' + esc(t('askNearMetro', stopLabel(ma.stop.i), num(Math.round(ma.d))));
+      if (mb && mb.d < 3000) h += '<br>' + esc(t('askNearMetroB', stopLabel(mb.stop.i), num(Math.round(mb.d))));
+      h += '<br>' + t('askTryGm');
+    }
+  }
+  if (cheap) { h += '<br><br><b>' + t('askCheapH') + '</b><br>' + t('askWalkFree', num(Math.round(walk.dist / 80)), walk.dist < 1000 ? num(Math.round(walk.dist)) + ' ' + t('mUnit') : num((walk.dist / 1000).toFixed(1)) + ' ' + t('kmUnit')); const mono = state.all.mono || []; if (mono[0]) { const l = mono[0].legs.find((x) => x.type === 'ride'); h += '<br>' + t('askMonoFare', num(monoFare(l.nStops)[1]), num(l.nStops)); } h += '<br>' + t('askCheapNote'); }
+  return h + '<br><span class="src">' + t('askSeeTabs') + '</span>';
+}
+function placeInfo(pl) { // a bare place name: show routes through it and ask which direction
+  const k = pl.hub || (nearHubs(pl, 3)[0] || [])[0], nm = placeLabel(pl);
+  let h = '<b>' + esc(nm) + '</b><br>';
+  if (k) { const rs = COMM.filter((r) => r[0] === k || r[1] === k); if (rs.length) h += esc(t('askRoutesThrough', hubLabel(k))) + rs.slice(0, 8).map((r) => '<br>• ' + esc(hubLabel(r[0] === k ? r[1] : r[0]))).join('') + '<br>'; }
+  h += t('askFromOrTo') + '<br><span class="chip" data-fill="' + esc(t('askFromWord') + ' ' + nm + ' ' + t('askToWord') + ' ') + '">' + esc(t('askFromWord') + ' ' + nm) + '</span><span class="chip" data-fill="' + esc(t('askFromWord') + ' ') + '" data-to="' + esc(nm) + '">' + esc(t('askToWord') + ' ' + nm) + '</span>';
+  return h;
+}
 function answer(qRaw) {
   const q = nz(qRaw), trip = parseTrip(qRaw), cheap = /ارخص|أرخص|اوفر|اقل|ارخ|اقتصاد|cheap|least|lowest|save/i.test(qRaw) || /ارخص|اوفر|اقل تكلف/.test(q);
+  const stripCheap = (x) => x && x.replace(/^(?:أرخص|ارخص|اوفر|أوفر)\s+(?:طريق|مواصله|مواصلة)\s*/i, '').trim();
+  if (state.askTo && !trip) { const m = qRaw.match(/^(?:من\s+)?(.+)$/); const dest = state.askTo; state.askTo = null; if (m) { const a0 = findPlace(m[1]), b0 = findPlace(dest); if (a0 && b0) return tripAnswer(a0, b0, cheap); } }
   if (trip) {
-    const a = findPlace(trip[0]); let b = null; for (const c of trip[1]) { const r = findPlace(c); if (r && (!b || nz(r.label).includes(nz(c)))) { b = r; if (nz(r.label).includes(nz(c))) break; } }
-    if (!a || !b) return t('askNoPlace', !a ? trip[0] : trip[1][0]);
-    setPlace('from', a); setPlace('to', b);
-    const fast = state.all.fast || [], mono = state.all.mono || [], walk = state.walk;
-    let h = '<b>' + esc(t('askTrip', placeLabel(a), placeLabel(b))) + '</b><br>';
-    if (fast[0]) { h += t('askFast', num(mins(fast[0].minutes))) + ' ' + esc(describeRoute(fast[0])); const f = tripFare(fast[0]); if (f.tot) h += '<br>' + t('askFareKnown', num(f.tot)) + (f.unknown ? ' ' + t('askFareUnk') : ''); else if (f.unknown) h += '<br>' + t('askFareUnk'); }
-    else h += t('emptyFast');
-    if (cheap) { h += '<br><br><b>' + t('askCheapH') + '</b><br>' + t('askWalkFree', num(Math.round(walk.dist / 80)), walk.dist < 1000 ? num(Math.round(walk.dist)) + ' ' + t('mUnit') : num((walk.dist / 1000).toFixed(1)) + ' ' + t('kmUnit')); if (mono[0]) { const l = mono[0].legs.find((x) => x.type === 'ride'); h += '<br>' + t('askMonoFare', num(monoFare(l.nStops)[1]), num(l.nStops)); } h += '<br>' + t('askCheapNote'); }
-    return h + '<br><span class="src">' + t('askSeeTabs') + '</span>';
+    let fromTxt = trip[0] && stripCheap(trip[0]), a = fromTxt ? findPlace(fromTxt) : null, b = null, toTxt = trip[1][0];
+    for (const c of trip[1]) { const r = findPlace(c); if (r && (!b || nz(placeLabel(r)).includes(nz(c)))) { b = r; toTxt = c; if (nz(placeLabel(r)).includes(nz(c))) break; } }
+    if (!trip[0]) { if (!b) return t('askNoPlace', trip[1][0]); a = state.from; if (!a) return placeInfo(b); }
+    if (!a) return t('askNoPlace', trip[0]); if (!b) return t('askNoPlace', toTxt);
+    return tripAnswer(a, b, cheap);
   }
-  if (/ترددي|brt/i.test(qRaw)) { return '<b>' + t('brtName') + '</b><br>' + t('brtInfo') + '<br>' + BRT_FARE.map((f) => t('upTo', num(f[0])) + ': ' + num(f[1]) + ' ' + t('egp')).join('<br>') + '<br><span class="src">' + t('brtWarn') + '</span>'; }
+  if (/ترددي|brt/i.test(qRaw)) { return '<b>' + t('brtName') + '</b><br>' + t('askBrtHow'); }
   if (/مونوريل|monorail/i.test(qRaw)) return t('askMonoHow');
+  const pl = findPlace(qRaw.replace(/^(?:أرخص|ارخص)\s+(?:طريق|مواصلة)\s*/, ''));
+  if (pl && nz(placeLabel(pl)).length >= 2 && (nz(qRaw).split(' ').length <= 4)) return placeInfo(pl);
   if (cheap) return t('askCheapGen', num(MONO_FARE[0][1]), num(BRT_FARE[0][1]));
   return t('askHelp');
 }
@@ -1374,8 +1432,8 @@ function ask() { const v = $('ask-in').value.trim(); if (!v) return; $('ask-in')
 $('ask-fab').onclick = () => { $('ask').hidden = false; $('ask-fab').hidden = true; if (!$('ask-log').children.length) { addBub(t('askHello') + '<br>' + ['askEx1', 'askEx2', 'askEx3'].map((k) => '<span class="chip" data-q="' + esc(t(k)) + '">' + esc(t(k)) + '</span>').join(''), false, true); } };
 $('ask-x').onclick = () => { $('ask').hidden = true; $('ask-fab').hidden = false; };
 $('ask-go').onclick = ask; $('ask-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
-$('ask-log').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { $('ask-in').value = c.dataset.q; ask(); } });
-Object.assign(D.ar, { brtCross: 'المحطتين في مرحلتين مختلفتين، ومقدرش أحسب عدد المحطات بينهم.', brtPrice: (p) => 'السعر ' + p + ' جنيه', askMonoHow: 'اكتب من محطة مونوريل لمحطة تانية، مثلا: من جولدن سكوير إلى استاد القاهرة. أو افتح تبويب المونوريل واختار المحطتين.', monoFrom: 'من محطة', monoTo: 'إلى محطة', monoSame: 'اختار محطتين مختلفتين.', monoRes: (a, b, n, k) => 'من محطة ' + a + ' إلى محطة ' + b + ': ' + (k = Number(String(n).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))), k == 1 ? 'محطة واحدة' : k == 2 ? 'محطتين' : n + (k <= 10 ? ' محطات' : ' محطة')), monoPrice: (lo, hi) => 'السعر من ' + lo + ' إلى ' + hi + ' جنيه', close: 'إغلاق', askBtn: 'اسأل مشوارك', askH: 'اسأل عن طريق أو أرخص طريق', askPh: 'مثلا: من الرحاب إلى رمسيس', askGo: 'اسأل',
+$('ask-log').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c && c.dataset.fill != null) { state.askTo = c.dataset.to || null; $('ask-in').value = c.dataset.fill; $('ask-in').focus(); } else if (c) { $('ask-in').value = c.dataset.q; ask(); } });
+Object.assign(D.ar, { askComm: (a, b) => 'ميكروباص (غير رسمي، من مصادر المجتمع) من ' + a + ' إلى ' + b + '.', askNoDirect: 'مفيش طريق مباشر في بياناتنا بين المكانين.', askTransfer: 'ممكن بتغيير (خطوط من مصادر المجتمع):', askVia: (a, h, b) => 'ميكروباص من ' + a + ' إلى ' + h + '، وبعدين ميكروباص من ' + h + ' إلى ' + b, askNearA: (h, k) => 'أقرب نقطة معروفة عندنا لبدايتك: ' + h + ' (حوالي ' + k + ' كم).', askNearB: (h, k) => 'وأقرب نقطة لوجهتك: ' + h + ' (حوالي ' + k + ' كم).', askNearMetro: (n, m) => 'أقرب محطة مترو عند البداية: ' + n + ' (' + m + ' متر).', askNearMetroB: (n, m) => 'أقرب محطة مترو عند الوجهة: ' + n + ' (' + m + ' متر).', askTryGm: 'جرّب تبويبات النتائج تحت أو زرار Google Maps، وممكن تضيف الخط من تبويب "ضيف خط".', askRoutesThrough: (n) => 'ميكروباصات من مصادر المجتمع بتوصل ' + n + ' بـ:', askFromOrTo: 'رايح منها ولا ليها؟', askFromWord: 'من', askToWord: 'إلى', askBrtHow: 'افتح تبويب الأتوبيس الترددي واختار محطة البداية والنهاية، وهيحسب عدد المحطات والسعر.', brtCross: 'المحطتين في مرحلتين مختلفتين، ومقدرش أحسب عدد المحطات بينهم.', brtPrice: (p) => 'السعر ' + p + ' جنيه', askMonoHow: 'اكتب من محطة مونوريل لمحطة تانية، مثلا: من جولدن سكوير إلى استاد القاهرة. أو افتح تبويب المونوريل واختار المحطتين.', monoFrom: 'من محطة', monoTo: 'إلى محطة', monoSame: 'اختار محطتين مختلفتين.', monoRes: (a, b, n, k) => 'من محطة ' + a + ' إلى محطة ' + b + ': ' + (k = Number(String(n).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))), k == 1 ? 'محطة واحدة' : k == 2 ? 'محطتين' : n + (k <= 10 ? ' محطات' : ' محطة')), monoPrice: (lo, hi) => 'السعر من ' + lo + ' إلى ' + hi + ' جنيه', close: 'إغلاق', askBtn: 'اسأل مشوارك', askH: 'اسأل عن طريق أو أرخص طريق', askPh: 'مثلا: من الرحاب إلى رمسيس', askGo: 'اسأل',
   monoName: 'مونوريل شرق النيل', brtName: 'الأتوبيس الترددي (BRT)', egp: 'جنيه', fareEgp: 'الأجرة (جنيه)', stationsN: 'عدد المحطات', upTo: (n) => 'لحد ' + n + ' محطة',
   monoInfo: 'من استاد القاهرة (مدينة نصر) لحد مدينة العدالة (العاصمة الإدارية)، 22 محطة. بدأ تشغيل الركاب 6 مايو 2026. بيتقابل مع مترو الخط 3 عند محطة استاد القاهرة.',
   monoFareNote: 'الأجرة حسب عدد المحطات. الرقم الأول هو السعر العادي والتاني فئة أقل مذكورة في نفس المصدر ومش عارفين مين بياخدها. الوقت المحسوب تقديري (سرعة وانتظار افتراضيين).',
@@ -1392,7 +1450,7 @@ Object.assign(D.ar, { brtCross: 'المحطتين في مرحلتين مختلف
   askCheapH: 'الأرخص:', askWalkFree: (mn, d) => 'مشي: ببلاش (' + d + '، حوالي ' + mn + ' دقيقة).', askMonoFare: (n, k) => 'مونوريل: ' + n + ' جنيه (' + k + ' محطة).', askCheapNote: 'مقدرش أقارن بالميكروباص والمترو لأن أسعارهم مش في بياناتنا.', askSeeTabs: 'التفاصيل في تبويبات النتائج تحت.',
   askCheapGen: (m, b) => 'أرخص مواصلة أقدر أأكدها من بياناتنا: المشي (ببلاش)، وبعده الأتوبيس الترددي من ' + b + ' جنيه، والمونوريل من ' + m + ' جنيه. أسعار المترو والميكروباص مش عندنا. اكتب "من ... إلى ..." وأقولك على طريق معين.',
   askHelp: 'اكتب مثلا: "من الرحاب إلى رمسيس" أو "أرخص طريق من التجمع الخامس إلى مدينة نصر" أو "أسعار المونوريل" أو "الأتوبيس الترددي".' });
-Object.assign(D.en, { brtCross: 'The two stations are in different phases, so I cannot count the stations between them.', brtPrice: (p) => 'Fare ' + p + ' EGP', askMonoHow: 'Ask for a trip between two monorail stations, e.g. from Golden Square to Stadium, or open the Monorail tab and pick the two stations.', monoFrom: 'From station', monoTo: 'To station', monoSame: 'Pick two different stations.', monoRes: (a, b, n) => 'From ' + a + ' to ' + b + ': ' + n + ' stations', monoPrice: (lo, hi) => 'Fare ' + lo + ' to ' + hi + ' EGP', close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a route or the cheapest way', askPh: 'e.g. from Rehab to Ramses', askGo: 'Ask',
+Object.assign(D.en, { askComm: (a, b) => 'Microbus (unofficial, community source) from ' + a + ' to ' + b + '.', askNoDirect: 'No direct route in our data between these two places.', askTransfer: 'Possible with a change (community-sourced lines):', askVia: (a, h, b) => 'Microbus from ' + a + ' to ' + h + ', then a microbus from ' + h + ' to ' + b, askNearA: (h, k) => 'Closest known point to your start: ' + h + ' (about ' + k + ' km).', askNearB: (h, k) => 'Closest to your destination: ' + h + ' (about ' + k + ' km).', askNearMetro: (n, m) => 'Nearest metro station at the start: ' + n + ' (' + m + ' m).', askNearMetroB: (n, m) => 'Nearest metro station at the destination: ' + n + ' (' + m + ' m).', askTryGm: 'Try the result tabs below or the Google Maps button, or add the line from the "Add a line" tab.', askRoutesThrough: (n) => 'Community-sourced microbuses linking ' + n + ' with:', askFromOrTo: 'Going from it or to it?', askFromWord: 'from', askToWord: 'to', askBrtHow: 'Open the BRT tab and pick the start and end stations; it counts the stations and shows the fare.', brtCross: 'The two stations are in different phases, so I cannot count the stations between them.', brtPrice: (p) => 'Fare ' + p + ' EGP', askMonoHow: 'Ask for a trip between two monorail stations, e.g. from Golden Square to Stadium, or open the Monorail tab and pick the two stations.', monoFrom: 'From station', monoTo: 'To station', monoSame: 'Pick two different stations.', monoRes: (a, b, n) => 'From ' + a + ' to ' + b + ': ' + n + ' stations', monoPrice: (lo, hi) => 'Fare ' + lo + ' to ' + hi + ' EGP', close: 'Close', askBtn: 'Ask Mshwarak', askH: 'Ask about a route or the cheapest way', askPh: 'e.g. from Rehab to Ramses', askGo: 'Ask',
   monoName: 'East Nile Monorail', brtName: 'Bus Rapid Transit (BRT)', egp: 'EGP', fareEgp: 'Fare (EGP)', stationsN: 'Stations', upTo: (n) => 'Up to ' + n,
   monoInfo: 'From Stadium (Nasr City) to Justice City (New Administrative Capital), 22 stations. Passenger service began 6 May 2026. Connects to Metro Line 3 at Stadium.',
   monoFareNote: 'Fare depends on the number of stations. First number is the standard fare, the second is a lower tier in the same source (we do not know who it applies to). Journey time is an estimate (assumed speed and wait).',
