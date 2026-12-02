@@ -1429,6 +1429,7 @@ function commVia(F, T) { // two community microbus legs through a shared hub (bo
   const seen = new Set(); return out.filter((o) => { const k = o.a + o.h + o.b; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
 }
 function tripAnswer(a, b, cheap, walkOnly) {
+  if (haversine(a.lat, a.lon, b.lat, b.lon) < 150) return '<b>' + esc(placeLabel(a)) + '</b><br>' + t('askSame');
   setPlace('from', a); setPlace('to', b);
   const fast = state.all.fast || [], walk = state.walk, hits = commHits();
   if (walkOnly && walk) return '<b>' + esc(t('askTrip', placeLabel(a), placeLabel(b))) + '</b><br>' + t('askWalkFree', num(Math.round(walk.dist / 80)), walk.dist < 1000 ? num(Math.round(walk.dist)) + ' ' + t('mUnit') : num((walk.dist / 1000).toFixed(1)) + ' ' + t('kmUnit')) + '<br><span class="src">' + t('askSeeTabs') + '</span>';
@@ -1618,4 +1619,7 @@ Object.assign(D.en, { osmSearch: (q) => 'Search "' + q + '" on the map (OpenStre
 
 Object.assign(D.ar, { askBrtFares: (l) => 'أجرة الأتوبيس الترددي حسب عدد المحطات (الأهرام والمصري اليوم): ' + l + '. افتح تبويب الترددي واختار المحطتين.' });
 Object.assign(D.en, { askBrtFares: (l) => 'BRT fare by number of stations (Al-Ahram and Al-Masry Al-Youm): ' + l + '. Open the BRT tab and pick the two stations.' });
+
+Object.assign(D.ar, { askSame: 'البداية والوجهة نفس المكان تقريبا. اكتب وجهة تانية.' });
+Object.assign(D.en, { askSame: 'The start and the destination are about the same place. Give me a different destination.' });
 </script></body></html>
