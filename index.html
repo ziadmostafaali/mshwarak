@@ -1155,9 +1155,10 @@ function walkInfo() {
 function renderWalk(out) {
   const w = state.walk, km = w.dist / 1000, kg = Number(localStorage.getItem('mw-kg')) || 70;
   const box = document.createElement('div'); box.className = 'card active';
-  const mn = Math.round(w.dist / 80);
+  const mn = Math.round(w.dist / 80), steps = Math.round(w.dist / 0.75), kcal = Math.round(0.73 * kg * km);
   box.innerHTML = '<div class="head"><b>' + esc(t('walkTitle', placeLabel(state.from), placeLabel(state.to))) + '</b></div><div class="sub">' + t('dist') + ' <b>' + (km < 1 ? num(Math.round(w.dist)) + ' ' + t('mUnit') : num(km.toFixed(1)) + ' ' + t('kmUnit')) + '</b></div>' +
-    '<div class="sub">' + t('time') + ' <b>' + num(mn) + ' ' + t('minUnit') + '</b></div>' +
+    '<div class="sub">' + t('time') + ' <b>' + num(mn) + ' ' + t('minUnit') + '</b></div><div class="sub">' + t('steps') + ' <b>' + num(steps) + '</b> ' + t('stepUnit') + '</div>' +
+    '<div class="sub">' + t('kcal') + ' <b>' + num(kcal) + '</b> ' + t('kcalUnit') + '</div>' +
     (km > 8 ? '<div class="src">' + t('longWalk') + '</div>' : '');
   out.appendChild(box);
   const fam = document.createElement('div'); fam.className = 'card';
