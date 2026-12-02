@@ -661,7 +661,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 </style><style>*{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,"Segoe UI",Tahoma,sans-serif;color:#251f21;background:#fdfcfb}
-header{padding:10px 14px;border-bottom:1px solid #eae9ea;display:flex;justify-content:space-between;align-items:center}header h1{font-size:18px;margin:0}
+header{gap:8px;padding:10px 14px;border-bottom:1px solid #eae9ea;display:flex;justify-content:space-between;align-items:center}header h1{font-size:18px;margin:0}
 nav{display:flex;gap:6px;padding:8px 14px}nav button{border:1px solid #eae9ea;background:#fff;border-radius:4px;padding:8px 12px;font:inherit;min-height:40px}nav button.on{background:#251f21;color:#fff}
 #map{height:42vh;min-height:260px;border-bottom:1px solid #eae9ea}.pad{padding:12px 14px}
 .field{position:relative;margin:8px 0}.row{display:flex;gap:6px}input,select,textarea{width:100%;padding:10px;border:1px solid #d9d6d6;border-radius:4px;font:inherit;background:#fff}
@@ -673,22 +673,24 @@ a.btn{display:inline-block;border:1px solid #2f7d6d;color:#2f7d6d;border-radius:
 #hint{color:#b5651d;font-size:13px;min-height:18px}
 
 .rtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.rt{white-space:nowrap;border:1px solid #ccc;background:#fff;border-radius:18px;padding:8px 12px;font:inherit}.rt.on{background:#251f21;color:#fff;border-color:#251f21}
+.btn[hidden],[hidden]{display:none!important}header button.sm{min-height:34px;padding:4px 10px}#map{direction:ltr}.sug small{white-space:nowrap}
 </style></head><body>
-<header><h1>مشوارك</h1><span class="src">نسخة تجريبية</span></header>
-<nav><button data-tab="map" class="on">دوّر</button><button data-tab="add">ضيف خط</button><button data-tab="about">البيانات</button></nav>
+<header><h1 data-i="title">مشوارك</h1><span class="src" data-i="sub">نسخة تجريبية</span><button class="sm" id="lang-btn" type="button">English</button></header>
+<nav><button data-tab="map" class="on" data-i="tMap">دوّر</button><button data-tab="add" data-i="tAdd">ضيف خط</button><button data-tab="about" data-i="tAbout">البيانات</button></nav>
 <div id="tab-map" class="tab"><div id="map"></div><div class="pad">
-<div class="field"><div class="row"><input id="from-in" placeholder="من (منطقة، موقف، محطة، مكان مشهور)" autocomplete="off"><button class="sm" id="from-map" type="button">من الخريطة</button></div><div id="from-sug"></div></div>
-<div class="field"><div class="row"><input id="to-in" placeholder="إلى" autocomplete="off"><button class="sm" id="to-map" type="button">من الخريطة</button></div><div id="to-sug"></div></div>
-<div class="row"><button class="sm" id="locate" type="button">موقعي الحالي</button><button class="sm" id="swap" type="button">اعكس</button></div>
-<div id="hint"></div><a class="btn" id="gmaps" target="_blank" rel="noopener" hidden>افتح الطريق في Google Maps</a><div id="results"></div></div></div>
-<div id="tab-add" class="tab pad" hidden><h2>ضيف خط أو موقف</h2><p class="sub">بيتحفظ على جهازك بس، كـ "غير متحقق منه".</p>
-<select id="s-type"><option>ميكروباص</option><option>أتوبيس</option><option>مترو/ترام</option></select><div class="field"><input id="s-name" placeholder="اسم أو رقم الخط"></div><div class="field"><input id="s-from" placeholder="من (موقف البداية)"></div><div class="field"><input id="s-to" placeholder="إلى (موقف النهاية)"></div><div class="field"><textarea id="s-stops" rows="3" placeholder="المحطات اللي في النص بالترتيب"></textarea></div><div class="field"><input id="s-fare" placeholder="الأجرة"></div>
-<div class="row"><button class="sm" id="sug-save" type="button">احفظ</button><button class="sm" id="sug-copy" type="button">انسخ كل الاقتراحات</button></div><div id="sug-msg" class="src"></div><textarea id="sug-box" rows="6" hidden></textarea><div id="sug-list"></div></div>
-<div id="tab-about" class="tab pad" hidden><h2>البيانات ومصادرها</h2><p id="about-stats"></p>
-<div class="card"><b>الميكروباص والأتوبيس</b><div class="sub">Transport for Cairo، ملف GTFS مفتوح (CC BY 4.0)، بيانات من مارس 2019 لحد سبتمبر 2021. حقيقي لكن ممكن يكون قديم.</div></div>
-<div class="card"><b>المترو والأماكن المشهورة والمناطق</b><div class="sub">OpenStreetMap contributors (ODbL) وWikidata. الخط 3 ممكن يكون ناقص. وقت المترو تقديري.</div></div>
-<div class="card"><b>الخريطة</b><div class="sub">خرائط OpenStreetMap محتاجة إنترنت. زرار Google Maps بيفتح تطبيق جوجل في نفس الطريق.</div></div>
-<div class="card warn">ما اخترعناش أي خط أو موقف. مفيش أسعار ولا زحمة ولا مواعيد حقيقية. أسماء مواقف الميكروباص إنجليزي من المصدر. الميكروباص مالوش أرقام خطوط رسمية: مساراته من مسح Transport for Cairo 2019 وغير رسمية.</div></div>
+<div class="field"><div class="row"><input id="from-in" data-ph="phFrom" autocomplete="off"><button class="sm" id="from-map" type="button" data-i="fromMap"></button></div><div id="from-sug"></div></div>
+<div class="field"><div class="row"><input id="to-in" data-ph="phTo" autocomplete="off"><button class="sm" id="to-map" type="button" data-i="fromMap"></button></div><div id="to-sug"></div></div>
+<div class="row"><button class="sm" id="locate" type="button" data-i="locate"></button><button class="sm" id="swap" type="button" data-i="swap"></button></div>
+<div id="hint"></div><a class="btn" id="gmaps" target="_blank" rel="noopener" hidden data-i="gm"></a><div id="results"></div></div></div>
+<div id="tab-add" class="tab pad" hidden><h2 data-i="addH"></h2><p class="sub" data-i="addSub"></p>
+<select id="s-type"><option data-i="oMicro"></option><option data-i="oBus"></option><option data-i="oMetro"></option></select><div class="field"><input id="s-name" data-ph="phName"></div><div class="field"><input id="s-from" data-ph="phSFrom"></div><div class="field"><input id="s-to" data-ph="phSTo"></div><div class="field"><textarea id="s-stops" rows="3" data-ph="phStops"></textarea></div><div class="field"><input id="s-fare" data-ph="phFare"></div>
+<div class="row"><button class="sm" id="sug-save" type="button" data-i="save"></button><button class="sm" id="sug-copy" type="button" data-i="copyAll"></button></div><div id="sug-msg" class="src"></div><textarea id="sug-box" rows="6" hidden></textarea><div id="sug-list"></div></div>
+<div id="tab-about" class="tab pad" hidden><h2 data-i="aboutH"></h2><p id="about-stats"></p>
+<div class="card"><b data-i="a1h"></b><div class="sub" data-i="a1"></div></div>
+<div class="card"><b data-i="a2h"></b><div class="sub" data-i="a2"></div></div>
+<div class="card"><b data-i="a3h"></b><div class="sub" data-i="a3"></div></div>
+<div class="card"><b data-i="a4h"></b><div class="sub" data-i="a4"></div></div>
+<div class="card warn" data-i="a5"></div></div>
 <script>/* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
  * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
@@ -746,6 +748,7 @@ class Network {
     this.data = data;
     this.areas = data.areas || [];
     this.stops = data.stops.map((s, i) => ({ i, name: s[0], lat: s[1], lon: s[2], kind: s[3], area: s[4] >= 0 && this.areas[s[4]] ? this.areas[s[4]][0] : '', areaEn: s[4] >= 0 && this.areas[s[4]] ? this.areas[s[4]][1] : '' }));
+    for (const s of this.stops) if (!s.area && s.kind === 'g') { let bd = 4000, b = null; for (const a of this.areas) { if (Math.abs(a[2] - s.lat) > 0.04 || Math.abs(a[3] - s.lon) > 0.045) continue; const d = haversine(s.lat, s.lon, a[2], a[3]); if (d < bd) { bd = d; b = a; } } if (b) { s.area = b[0]; s.areaEn = b[1]; } }
     this.patterns = data.patterns;
     this.pois = data.pois.map((p, i) => ({ i, ar: p[0], en: p[1], lat: p[2], lon: p[3], wikidata: p[4] }));
     this.CELL = 0.004;
@@ -791,10 +794,10 @@ class Network {
     for (const p of this.pois) { const ar = p.ar && isAr(p.ar) ? p.ar : '', en = p.en || (p.ar && !isAr(p.ar) ? p.ar : ''); items.push({ type: 'poi', ar, en, areaAr: '', areaEn: '', lat: p.lat, lon: p.lon, n: normalizeArabic(p.ar + ' ' + p.en) }); }
     return items;
   }
-  search(query, limit = 8) {
+  search(query, limit = 8, uiLang = null) {
     const q = normalizeArabic(query);
     if (q.length < 2) return [];
-    const lang = /[\u0600-\u06ff]/.test(query) ? 'ar' : 'en';
+    const lang = uiLang || (/[\u0600-\u06ff]/.test(query) ? 'ar' : 'en');
     const terms = [q];
     if (q.includes('رمسيس')) terms.push('shohadaa');
     for (const [ar, en] of Object.entries(ALIASES)) if (q.includes(normalizeArabic(ar))) terms.push(normalizeArabic(en));
@@ -919,39 +922,148 @@ class Network {
   }
 }
 
-// UI for the standalone page. Runs after planner.js (Network) is in scope.
+// Community-sourced microbus corridors. Only what the cited page states. Hubs are map-matching centres (approximate), not stops.
+const HUBS = {
+  abbasia: ['العباسية', 'Abbasia', 30.0712, 31.2764, 2.5], salam: ['مدينة السلام (موقف السلام)', 'El Salam City (Salam terminal)', 30.165, 31.405, 4],
+  moneeb: ['المنيب', 'Moneeb', 30.0127, 31.2118, 2.5], ramses: ['رمسيس', 'Ramses', 30.0615, 31.2466, 2],
+  alfmaskan: ['ألف مسكن', 'Alf Maskan', 30.1181, 31.3398, 2.5], marg: ['المرج', 'El Marg', 30.15, 31.336, 3.5],
+  mokattam: ['المقطم', 'Mokattam', 30.0333, 31.2833, 3.5], zeinab: ['السيدة زينب', 'Sayeda Zeinab', 30.0324, 31.2416, 1.8],
+  aisha: ['السيدة عائشة', 'Sayeda Aisha', 30.0318, 31.2565, 1.8], makram: ['أول مكرم / أول عباس (مدينة نصر)', 'Awal Makram / Awal Abbas (Nasr City)', 30.0625, 31.338, 2.5],
+  tenth: ['الحي العاشر (مدينة نصر)', '10th District (Nasr City)', 30.0494, 31.382, 2.5], zahraa: ['زهراء مدينة نصر', 'Zahraa Nasr City', 30.0542, 31.4118, 2.5],
+  tag5: ['التجمع الخامس', 'Fifth Settlement', 30.0038, 31.4249, 5], tag1: ['التجمع الأول', 'First Settlement', 30.0636, 31.4472, 3],
+  tag3: ['التجمع الثالث', 'Third Settlement', 29.9809, 31.4346, 3], rehab: ['الرحاب', 'Rehab', 30.0636, 31.489, 3],
+  madinaty: ['مدينتي', 'Madinaty', 30.0917, 31.638, 4], shorouk: ['الشروق', 'El Shorouk', 30.1489, 31.6296, 4],
+  helwan: ['حلوان', 'Helwan', 29.85, 31.3333, 4], may15: ['١٥ مايو', '15 May City', 29.832, 31.3648, 4],
+  giza: ['الجيزة', 'Giza', 29.987, 31.2118, 2.5], imbaba: ['إمبابة', 'Imbaba', 30.0885, 31.2159, 2.5],
+  matareya: ['المطرية', 'El Matareya', 30.1215, 31.3044, 3], capital: ['العاصمة الإدارية', 'New Capital', 30.0238, 31.7549, 6],
+  tahrir: ['التحرير', 'Tahrir', 30.0444, 31.2357, 1.5], faisal: ['فيصل', 'Faisal', 30.0, 31.17, 4],
+};
+const SRC = {
+  abb: ['مدونة خطوط مواصلات: خطوط موقف العباسية (أغسطس 2023)', 'Transit-lines blog: Abbasia terminal lines (Aug 2023)', 'https://khutut-muasalat.blogspot.com/2023/08/eabaasiatan.html'],
+  sal: ['مدونة خطوط مواصلات: موقف السلام (نوفمبر 2025)', 'Transit-lines blog: Salam terminal (Nov 2025)', 'https://khutut-muasalat.blogspot.com/2025/11/al-salam.html'],
+  sal2: ['مدونة 56w6: موقف السلام الجديد (2022)', '56w6 blog: New Salam terminal (2022)', 'https://www.56w6-mwa9lat.com/2022/07/Alslam.html'],
+  mon: ['مدونة خطوط مواصلات: موقف المنيب (يوليو 2023)', 'Transit-lines blog: Moneeb terminal (Jul 2023)', 'https://khutut-muasalat.blogspot.com/2023/07/al-munaib.html'],
+  mok: ['مدونة خطوط مواصلات: المقطم (يوليو 2023)', 'Transit-lines blog: Mokattam (Jul 2023)', 'https://khutut-muasalat.blogspot.com/2023/07/Al-mokatm.html'],
+  mar: ['مدونة خطوط مواصلات: موقف المرج (مايو 2023)', 'Transit-lines blog: El Marg terminal (May 2023)', 'https://khutut-muasalat.blogspot.com/2023/05/blog-post.html'],
+  zei: ['مدونة خطوط مواصلات: موقف السيدة زينب (أغسطس 2023)', 'Transit-lines blog: Sayeda Zeinab terminal (Aug 2023)', 'https://khutut-muasalat.blogspot.com/2023/08/alsayidat-zaynab.html'],
+  mak: ['مدونة 56w6: موقف أول مكرم وأول عباس (2022)', '56w6 blog: Awal Makram / Awal Abbas (2022)', 'https://www.56w6-mwa9lat.com/2022/08/Microbus.html'],
+  eza: ['دليل إزاي أروح: خطوط ميكروباص رمسيس 2026 (دليل ثانوي)', 'Ezay Arooh guide: Ramses microbus lines 2026 (secondary guide)', 'https://ezayarooh.com/ar/articles/%D8%AF%D9%84%D9%8A%D9%84-%D8%AE%D8%B7%D9%88%D8%B7-%D9%85%D9%8A%D9%83%D8%B1%D9%88%D8%A8%D8%A7%D8%B5-%D8%B1%D9%85%D8%B3%D9%8A%D8%B3-2026_-%D8%AE%D8%B1%D9%8A%D8%B7%D8%AA%D9%83-%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%D8%A9-%D9%84%D9%84%D8%AA%D8%AD%D8%B1%D9%83-%D9%85%D9%86-%D9%82%D9%84%D8%A8-%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9/'],
+  shb: ['شبابيك: مواصلات التجمع الخامس من ألف مسكن (2021)', 'Shbabbek: Fifth Settlement from Alf Maskan (2021)', 'https://shbabbek.com/show/197012'],
+};
+// [from hub, to hub, source, via/notes (ar), via/notes (en)]
+const COMM = [
+  ['abbasia', 'tag5', 'abb', 'عباسية - الحميات - وزارة المالية - نادي السكة - محور المشير طنطاوي - التجمع الخامس', 'Abbasia - Hummayat - Ministry of Finance - Sekka Club - Marshal Tantawi Axis - Fifth Settlement'],
+  ['abbasia', 'alfmaskan', 'abb'], ['abbasia', 'tenth', 'abb', 'مذكور في المصدر باسم "موقف العاشر"', 'Listed in the source as "El Ashir terminal"'], ['abbasia', 'salam', 'abb'], ['abbasia', 'makram', 'abb'], ['abbasia', 'zahraa', 'abb'],
+  ['abbasia', 'helwan', 'abb', 'عباسية - طريق النصر - الأتوستراد - منشأة ناصر - حلوان', 'Abbasia - Nasr Road - Autostrad - Manshiet Nasser - Helwan'], ['abbasia', 'may15', 'abb'], ['abbasia', 'ramses', 'abb', 'عباسية - دمرداش - غمرة - رمسيس', 'Abbasia - Demerdash - Ghamra - Ramses'],
+  ['abbasia', 'matareya', 'abb', 'عباسية - حدائق القبة - مطرية', 'Abbasia - Hadayek El Qobba - Matareya'], ['abbasia', 'imbaba', 'abb'], ['abbasia', 'giza', 'abb'],
+  ['salam', 'tag5', 'sal', 'محطات مذكورة في المصدر: جامعة، غاز، محكمة، معهد، جولف، المصنع، النادي', 'Stops named in the source: university, gas, court, institute, golf, factory, club'],
+  ['salam', 'tag1', 'sal'], ['salam', 'tag3', 'sal2'], ['salam', 'rehab', 'sal'], ['salam', 'madinaty', 'sal'], ['salam', 'shorouk', 'sal'], ['salam', 'tenth', 'sal'], ['salam', 'zahraa', 'sal', 'مذكورة كمحطة في خط الرحاب والتجمع', 'Named as a stop on the Rehab / Fifth Settlement line'], ['salam', 'alfmaskan', 'sal'], ['salam', 'ramses', 'sal'], ['salam', 'mokattam', 'sal'],
+  ['salam', 'helwan', 'sal'], ['salam', 'may15', 'sal'], ['salam', 'moneeb', 'sal'], ['salam', 'aisha', 'sal'], ['salam', 'matareya', 'sal'], ['salam', 'capital', 'sal'], ['salam', 'makram', 'sal'], ['salam', 'marg', 'sal2'], ['salam', 'zeinab', 'zei'],
+  ['moneeb', 'tag5', 'mon'], ['moneeb', 'tenth', 'mon'], ['moneeb', 'zahraa', 'mon'], ['moneeb', 'aisha', 'mon'], ['moneeb', 'imbaba', 'mon'],
+  ['mokattam', 'aisha', 'mok'], ['mokattam', 'tenth', 'mok'], ['mokattam', 'zahraa', 'mok', 'مذكور في المصدر باسم "مترو الزهراء"', 'Listed in the source as "Zahraa metro"'],
+  ['marg', 'tenth', 'mar'], ['marg', 'makram', 'mar'], ['marg', 'alfmaskan', 'mar'], ['marg', 'matareya', 'mar', 'المطرية - عين شمس', 'Matareya - Ain Shams'],
+  ['zeinab', 'aisha', 'zei'], ['zeinab', 'giza', 'zei', 'السيدة زينب - شارع القصر العيني - ميدان الجيزة', 'Sayeda Zeinab - Qasr El Aini St - Giza Square'],
+  ['makram', 'alfmaskan', 'mak'], ['makram', 'may15', 'mak'], ['makram', 'tenth', 'mak', 'أول مكرم - مصطفى النحاس - المنهل - التبة - الحي العاشر', 'Awal Makram - Mostafa El Nahhas - El Manhal - El Tabba - 10th District'], ['makram', 'tahrir', 'mak'], ['makram', 'faisal', 'mak'],
+  ['ramses', 'tag5', 'eza', 'من الموقف خلف مسجد الفتح، سيارات مكتوب عليها "الجامعة الأمريكية" أو "شارع التسعين" (حسب الدليل، مش من مصدر رسمي)', 'From the area behind Al-Fath Mosque; vans marked "American University" or "90th Street" (per the guide, not an official source)'],
+  ['alfmaskan', 'tag5', 'shb', 'المصدر بيقول: لو ملقيتش ميكروباص مباشر من ألف مسكن للتجمع الخامس، اركب أي حاجة لموقف العاشر ومن هناك للتجمع الخامس', 'The source says: if there is no direct van from Alf Maskan to the Fifth Settlement, take any ride to the 10th District terminal and go on from there'],
+];
+
+const $ = (id) => document.getElementById(id);
+const isAr = (t) => /[\u0600-\u06ff]/.test(t);
+let lang = localStorage.getItem('mw-lang') === 'en' ? 'en' : 'ar';
+const D = {
+  ar: { title: 'مشوارك', sub: 'نسخة تجريبية', tMap: 'دوّر', tAdd: 'ضيف خط', tAbout: 'البيانات', phFrom: 'من (منطقة، موقف، محطة، مكان مشهور)', phTo: 'إلى', fromMap: 'من الخريطة', locate: 'موقعي الحالي', swap: 'اعكس', gm: 'افتح الطريق في Google Maps',
+    addH: 'ضيف خط أو موقف', addSub: 'بيتحفظ على جهازك بس، كـ "غير متحقق منه".', oMicro: 'ميكروباص', oBus: 'أتوبيس', oMetro: 'مترو/ترام', phName: 'اسم أو رقم الخط', phSFrom: 'من (موقف البداية)', phSTo: 'إلى (موقف النهاية)', phStops: 'المحطات اللي في النص بالترتيب', phFare: 'الأجرة', save: 'احفظ', copyAll: 'انسخ كل الاقتراحات',
+    aboutH: 'البيانات ومصادرها', a1h: 'الميكروباص والأتوبيس', a1: 'Transport for Cairo، ملف GTFS مفتوح (CC BY 4.0)، بيانات من مارس 2019 لحد سبتمبر 2021. حقيقي لكن ممكن يكون قديم.', a2h: 'مسارات الميكروباص من المجتمع', a2: 'قوائم منشورة في مدونات وأخبار ومواقع (مصدر كل خط مكتوب جنبه). غير رسمية، وممكن تكون اتغيرت. بنضيف عليها بالتدريج وبنبدأ بالتجمع الخامس والقاهرة الجديدة.', a3h: 'المترو والأماكن المشهورة والمناطق', a3: 'OpenStreetMap contributors (ODbL) وWikidata. الخط 3 ممكن يكون ناقص. وقت المترو تقديري.', a4h: 'الخريطة', a4: 'خرائط OpenStreetMap محتاجة إنترنت. زرار Google Maps بيفتح تطبيق جوجل في نفس الطريق.', a5: 'ما اخترعناش أي خط أو موقف. مفيش أسعار ولا زحمة ولا مواعيد حقيقية. أسماء مواقف الميكروباص من المسح الإنجليزي اتعرّبت بالمنطقة القريبة. الميكروباص مالوش أرقام خطوط رسمية: مساراته غير رسمية.',
+    pick: (w) => 'اضغط على الخريطة لتحديد ' + (w === 'from' ? 'البداية' : 'الوصول'), choose: 'اختار مكان من الاقتراحات عشان الطريق يتحسب.', noGeo: 'المتصفح مش بيدعم تحديد الموقع.', geoFail: 'مقدرتش أحدد موقعك. اسمح للمتصفح بالوصول للموقع.', me: 'موقعي الحالي', pin: (la, lo) => 'نقطة على الخريطة (' + la + '، ' + lo + ')',
+    kind: { poi: 'مكان مشهور', area: 'منطقة', metro: 'محطة مترو', stop: 'موقف' }, near: 'موقف قرب ', nostop: 'موقف',
+    cats: { fast: 'الأسرع', metro: 'مترو', bus: 'ميني باص / هيئة النقل', micro: 'ميكروباص', walk: 'مشي' },
+    note: { fast: 'كل أنواع المواصلات مع بعض.', metro: 'مترو بس.', bus: 'أتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'الميكروباص (عربية تويوتا) مالوش أرقام خطوط، بينادي على منطقة ويمشي أقصر طريق. المسارات هنا غير رسمية: من مسح Transport for Cairo سنة 2019 ومن قوائم منشورة، وممكن تكون اتغيرت.', walk: '' },
+    AG: { METRO: 'مترو الأنفاق', CTA: 'أتوبيس هيئة النقل العام', CTA_M: 'ميني باص هيئة النقل', MM: 'أتوبيس مواصلات مصر' }, metroLine: (n) => 'مترو الخط ' + n, micro: 'ميكروباص', busLine: (n, c) => n + '، خط ' + c, other: 'مواصلات',
+    emptyFast: 'مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. جرب تبويب مشي أو زرار Google Maps أو ضيف الخط من تبويب "ضيف خط".', emptyBus: (a, b) => 'مفيش أتوبيس أو ميني باص من ' + a + ' إلى ' + b + ' في بياناتنا.', emptyMetro: (a, b) => 'مفيش مترو يوصل بين ' + a + ' و' + b + ' في بياناتنا.',
+    emptyMicro: (a, b) => 'مفيش ميكروباص من ' + a + ' إلى ' + b + ' في بياناتنا. ده معناه إن بياناتنا ناقصة، مش إن مفيش ميكروباص.',
+    commH: 'خطوط ميكروباص من مصادر المجتمع (غير رسمية)', commNone: (a, b) => 'لسه مفيش خط منشور له مصدر بين ' + a + ' و' + b + ' في قاعدتنا. ده مش معناه إن مفيش ميكروباص، معناه إننا لسه ملقيناش مصدر. تقدر تضيفه من تبويب "ضيف خط".', commRoute: (a, b) => 'ميكروباص من ' + a + ' إلى ' + b, commRev: 'المصدر بيذكر الخط ده من الموقف اللي في الأول. الاتجاه العكسي غالبًا موجود بس مش مذكور.', commSrc: 'المصدر:', commTag: 'غير رسمي، من قائمة منشورة',
+    metroH: 'أقرب محطات مترو', metroFrom: 'عند البداية:', metroTo: 'عند الوجهة:', far: (k) => 'بعيدة، حوالي ' + k + ' كم مشي', walkTxt: (m, mn) => m + ' متر (حوالي ' + mn + ' دقيقة مشي)', approx: 'المسافات تقريبية بالمشي.',
+    after: 'بعد ما تنزل: ', afterWalk: (w) => 'تمشي حوالي ' + w, afterFar: (k) => 'المشي بعيد (' + k + ' كم)', orMicro: (c, d) => '<br>أو تاخد ميكروباص بينادي على <bdi>' + c + '</bdi> وتنزل عند <bdi>' + d + '</bdi>',
+    walkTitle: (a, b) => 'مشي من ' + a + ' إلى ' + b, dist: 'المسافة حوالي', time: 'الوقت حوالي', steps: 'الخطوات حوالي', kcal: 'السعرات المحروقة حوالي', mUnit: 'متر', kmUnit: 'كم', minUnit: 'دقيقة', stepUnit: 'خطوة', kcalUnit: 'سعر', longWalk: 'المسافة طويلة، المشي مش عملي غالبًا.',
+    famH: 'أماكن مشهورة على طريقك (لحد 400 متر من الخط)', famNone: 'مفيش أماكن مشهورة في بياناتنا قريبة من الخط ده.', famD: (d) => '(حوالي ' + d + ' متر من الطريق)',
+    about: (p, s, o, a, c) => p + ' اتجاه، ' + s + ' موقف ومحطة، ' + o + ' مكان مشهور، ' + a + ' منطقة، ' + c + ' خط ميكروباص من المجتمع.',
+    ride: 'اركب من', alight: 'وانزل عند', nstops: (n) => '(' + n + ' محطة)', calls: 'بينادي على:', callsNote: '(آخر الخط، مسار غير رسمي)', fastest: 'الأسرع', fastestTab: 'الأسرع في التبويب', approxMin: (i, m) => (i + 1) + '. حوالي ' + m + ' دقيقة', walkOnly: 'مشي بس، شوف تبويب مشي.',
+    totalNote: 'الوقت الكلي تقديري (مشي + انتظار + ركوب). بيانات الميكروباص والأتوبيس من 2019. مفيش أسعار.',
+    sFrom: 'من', sTo: 'إلى', fare: 'الأجرة', unver: 'غير متحقق منه', noSug: 'لسه مفيش اقتراحات محفوظة على الجهاز ده.', needSug: 'اكتب الاسم والبداية والنهاية على الأقل.', saved: 'اتحفظ على الجهاز كـ "غير متحقق منه".', copied: 'اتنسخت.', copyBox: 'انسخ النص من الخانة.', toggle: 'English' },
+  en: { title: 'Mshwarak', sub: 'Beta', tMap: 'Search', tAdd: 'Add a line', tAbout: 'Data', phFrom: 'From (area, terminal, station, landmark)', phTo: 'To', fromMap: 'Pick on map', locate: 'My location', swap: 'Swap', gm: 'Open this route in Google Maps',
+    addH: 'Add a line or terminal', addSub: 'Saved on your device only, marked "unverified".', oMicro: 'Microbus', oBus: 'Bus', oMetro: 'Metro/Tram', phName: 'Line name or number', phSFrom: 'From (first terminal)', phSTo: 'To (last terminal)', phStops: 'Stops in between, in order', phFare: 'Fare', save: 'Save', copyAll: 'Copy all suggestions',
+    aboutH: 'Data and sources', a1h: 'Microbus and bus', a1: 'Transport for Cairo open GTFS (CC BY 4.0), data from March 2019 to September 2021. Real but may be out of date.', a2h: 'Community microbus routes', a2: 'Lists published on blogs, news and sites (each route shows its source). Unofficial and may have changed. We add more step by step, starting with the Fifth Settlement and New Cairo.', a3h: 'Metro, landmarks and areas', a3: 'OpenStreetMap contributors (ODbL) and Wikidata. Line 3 may be incomplete. Metro times are estimates.', a4h: 'Map', a4: 'OpenStreetMap tiles need internet. The Google Maps button opens the Google app on the same route.', a5: 'We invented no line or stop. No real fares, traffic or timetables. Microbus terminal names come from the English survey, shown with the nearest area. Microbuses have no official line numbers: their routes are unofficial.',
+    pick: (w) => 'Tap the map to set the ' + (w === 'from' ? 'start' : 'destination'), choose: 'Pick a place from the suggestions to get the route.', noGeo: 'This browser cannot get your location.', geoFail: 'Could not get your location. Allow location access.', me: 'My location', pin: (la, lo) => 'Point on map (' + la + ', ' + lo + ')',
+    kind: { poi: 'Landmark', area: 'Area', metro: 'Metro station', stop: 'Terminal' }, near: 'Stop near ', nostop: 'Stop',
+    cats: { fast: 'Fastest', metro: 'Metro', bus: 'Minibus / CTA', micro: 'Microbus', walk: 'Walk' },
+    note: { fast: 'All transport types together.', metro: 'Metro only.', bus: 'CTA buses, CTA minibuses and Misr Transport buses only.', micro: 'Microbuses (Toyota vans) have no line numbers: they call out an area and take the shortest way. Routes here are unofficial: from the 2019 Transport for Cairo survey and published lists, and may have changed.', walk: '' },
+    AG: { METRO: 'Cairo Metro', CTA: 'CTA bus', CTA_M: 'CTA minibus', MM: 'Misr Transport bus' }, metroLine: (n) => 'Metro Line ' + n, micro: 'Microbus', busLine: (n, c) => n + ', line ' + c, other: 'Transport',
+    emptyFast: 'No route in our data between these two places (up to 2 changes). The data is probably incomplete here. Try the Walk tab, the Google Maps button, or add the line from "Add a line".', emptyBus: (a, b) => 'No bus or minibus from ' + a + ' to ' + b + ' in our data.', emptyMetro: (a, b) => 'No metro connecting ' + a + ' and ' + b + ' in our data.',
+    emptyMicro: (a, b) => 'No microbus from ' + a + ' to ' + b + ' in our data. That means our data is incomplete, not that no microbus exists.',
+    commH: 'Microbus routes from community sources (unofficial)', commNone: (a, b) => 'We have no sourced route between ' + a + ' and ' + b + ' yet. That does not mean there is no microbus, only that we have not found a source. You can add it from "Add a line".', commRoute: (a, b) => 'Microbus from ' + a + ' to ' + b, commRev: 'The source lists this line from the first terminal. The reverse direction likely exists but is not stated.', commSrc: 'Source:', commTag: 'Unofficial, from a published list',
+    metroH: 'Nearest metro stations', metroFrom: 'Near your start:', metroTo: 'Near your destination:', far: (k) => 'far, about ' + k + ' km on foot', walkTxt: (m, mn) => m + ' m (about ' + mn + ' min on foot)', approx: 'Walking distances are approximate.',
+    after: 'After you get off: ', afterWalk: (w) => 'walk about ' + w, afterFar: (k) => 'walking is far (' + k + ' km)', orMicro: (c, d) => '<br>or take a microbus calling out <bdi>' + c + '</bdi> and get off at <bdi>' + d + '</bdi>',
+    walkTitle: (a, b) => 'Walk from ' + a + ' to ' + b, dist: 'Distance about', time: 'Time about', steps: 'Steps about', kcal: 'Calories burned about', mUnit: 'm', kmUnit: 'km', minUnit: 'min', stepUnit: 'steps', kcalUnit: 'kcal', longWalk: 'Long distance, walking is probably not practical.',
+    famH: 'Landmarks along your way (within 400 m of the line)', famNone: 'No landmarks in our data near this line.', famD: (d) => '(about ' + d + ' m from the way)',
+    about: (p, s, o, a, c) => p + ' directions, ' + s + ' stops and stations, ' + o + ' landmarks, ' + a + ' areas, ' + c + ' community microbus routes.',
+    ride: 'Board at', alight: 'Get off at', nstops: (n) => '(' + n + ' stops)', calls: 'Calls out:', callsNote: '(end of the line, unofficial route)', fastest: 'Fastest', fastestTab: 'Fastest here', approxMin: (i, m) => (i + 1) + '. About ' + m + ' min', walkOnly: 'Walking only, see the Walk tab.',
+    totalNote: 'Total time is an estimate (walking + waiting + riding). Microbus and bus data is from 2019. No fares.',
+    sFrom: 'from', sTo: 'to', fare: 'Fare', unver: 'unverified', noSug: 'No suggestions saved on this device yet.', needSug: 'Enter at least the name, start and end.', saved: 'Saved on this device as "unverified".', copied: 'Copied.', copyBox: 'Copy the text from the box.', toggle: 'عربي' },
+};
+const t = (k, ...a) => { const v = D[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+const MICRO = new Set(['P_O_14', 'P_B_8', 'COOP']);
 const net = new Network(JSON.parse(document.getElementById('net-data').textContent));
 const roads = JSON.parse(document.getElementById('road-data').textContent);
-const AG = { METRO: 'مترو الأنفاق', P_O_14: 'ميكروباص 14 راكب', P_B_8: 'ميكروباص صغير 8 ركاب', COOP: 'ميني باص تعاونيات', CTA: 'أتوبيس هيئة النقل العام', CTA_M: 'ميني باص هيئة النقل', MM: 'أتوبيس مواصلات مصر' };
-const $ = (id) => document.getElementById(id);
-const MICRO = new Set(['P_O_14', 'P_B_8', 'COOP']);
-const title = (l) => (l.agency === 'METRO' ? 'مترو الخط ' + l.code.slice(1) : MICRO.has(l.agency) ? 'ميكروباص' : (AG[l.agency] || 'مواصلات') + '، خط ' + l.code);
-const sn = (i) => { const s = net.stops[i]; return s.name + (s.area && s.kind === 'g' ? ' (قرب ' + s.area + ')' : ''); };
+const num = (n) => (lang === 'ar' ? Number(n).toLocaleString('ar-EG') : String(n));
+const title = (l) => (l.agency === 'METRO' ? t('metroLine', l.code.slice(1)) : MICRO.has(l.agency) ? t('micro') : t('busLine', D[lang].AG[l.agency] || t('other'), l.code));
+const arStop = (n) => { const x = arabize(n); return x && !/[A-Za-z]/.test(x) ? x : ''; };
+function stopLabel(si) {
+  const s = net.stops[si];
+  if (s.kind === 'm') { const p = s.name.split(' / '); return lang === 'ar' ? p[0] : (p[1] || p[0]); }
+  if (lang === 'ar') return isAr(s.name) ? s.name : arStop(s.name) || (s.area ? t('near') + s.area : t('nostop'));
+  return !isAr(s.name) ? s.name : s.areaEn ? t('near') + s.areaEn : s.name;
+}
+const sn = stopLabel;
+function placeLabel(p) {
+  if (p.type === 'me') return t('me');
+  if (p.type === 'pin') return t('pin', p.lat.toFixed(4), p.lon.toFixed(4));
+  if (lang === 'ar') return p.ar || arStop(p.en) || (p.areaAr ? 'موقف قرب ' + p.areaAr : p.en);
+  return p.en || (p.areaEn ? 'Stop near ' + p.areaEn : p.ar);
+}
+function areaName(p) { // area name for messages: typed places keep their own name, pins use the nearest area
+  if (p.type !== 'pin' && p.type !== 'me') return placeLabel(p);
+  let bd = 6000, b = null; for (const a of net.areas) { const d = haversine(p.lat, p.lon, a[2], a[3]); if (d < bd) { bd = d; b = a; } }
+  return b ? (lang === 'ar' ? b[0] : b[1] || b[0]) : placeLabel(p);
+}
 const mins = (m) => Math.max(1, Math.round(m));
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const state = { from: null, to: null, pick: null, results: [], active: 0, cat: 'fast', all: {}, walk: null, walkKey: 0 };
-const CATS = [['fast', 'الأسرع', null], ['metro', 'مترو', ['METRO']], ['bus', 'ميني باص / هيئة النقل', ['CTA', 'CTA_M', 'MM']], ['micro', 'ميكروباص', ['P_O_14', 'P_B_8', 'COOP']], ['walk', 'مشي', null]];
+const CATS = [['fast', null], ['metro', ['METRO']], ['bus', ['CTA', 'CTA_M', 'MM']], ['micro', ['P_O_14', 'P_B_8', 'COOP']], ['walk', null]];
 
 const map = L.map('map', { zoomControl: true, attributionControl: true }).setView([30.05, 31.25], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
 map.attributionControl.setPrefix(false);
 const layer = L.layerGroup().addTo(map), pins = L.layerGroup().addTo(map);
 
-function setPlace(which, p) {
-  state[which] = p; $(which + '-in').value = p ? p.label : '';
+function drawPins() {
   pins.clearLayers();
-  for (const w of ['from', 'to']) if (state[w]) L.circleMarker([state[w].lat, state[w].lon], { radius: 8, color: '#251f21', fillColor: w === 'from' ? '#251f21' : '#2f7d6d', fillOpacity: 1, weight: 2 }).bindTooltip(w === 'from' ? 'A' : 'B', { permanent: true, direction: 'top' }).addTo(pins);
+  for (const w of ['from', 'to']) if (state[w]) L.circleMarker([state[w].lat, state[w].lon], { radius: 8, color: '#251f21', fillColor: w === 'from' ? '#251f21' : '#2f7d6d', fillOpacity: 1, weight: 2 }).bindTooltip(placeLabel(state[w]), { permanent: true, direction: 'top' }).addTo(pins);
+}
+function setPlace(which, p) {
+  state[which] = p; $(which + '-in').value = p ? placeLabel(p) : '';
+  drawPins();
   if (state.from && state.to) run(); else if (p) map.setView([p.lat, p.lon], 14);
 }
 function suggest(which) {
   const box = $(which + '-sug'), q = $(which + '-in').value;
   const had = state[which]; state[which] = null; box.innerHTML = '';
   if (had || state.results.length || state.walk) clearRoute();
-  $('hint').textContent = q.length >= 2 ? 'اختار مكان من الاقتراحات عشان الطريق يتحسب.' : '';
-  const res = net.search(q, 6);
+  $('hint').textContent = q.length >= 2 ? t('choose') : '';
+  const res = net.search(q, 6, lang);
   for (const r of res) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sug';
-    b.innerHTML = '<span dir="auto">' + esc(r.label) + '</span><small>' + ({ poi: 'مكان مشهور', area: 'منطقة', metro: 'محطة مترو', stop: 'موقف' }[r.type]) + (r.sub ? ' <bdi>' + esc(r.sub) + '</bdi>' : '') + '</small>';
+    b.innerHTML = '<span dir="auto">' + esc(placeLabel(r)) + '</span><small>' + t('kind')[r.type] + '</small>';
     b.onclick = () => { box.innerHTML = ''; $('hint').textContent = ''; setPlace(which, r); };
     box.appendChild(b);
   }
@@ -959,22 +1071,22 @@ function suggest(which) {
 for (const w of ['from', 'to']) {
   $(w + '-in').addEventListener('input', () => suggest(w));
   $(w + '-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $(w + '-sug').querySelector('.sug'); if (b) b.click(); e.preventDefault(); } });
-  $(w + '-map').onclick = () => { state.pick = w; $('hint').textContent = 'اضغط على الخريطة لتحديد ' + (w === 'from' ? 'البداية (A)' : 'الوصول (B)'); };
+  $(w + '-map').onclick = () => { state.pick = w; $('hint').textContent = t('pick', w); };
 }
 map.on('click', (e) => {
   if (!state.pick) return;
   const w = state.pick; state.pick = null; $('hint').textContent = '';
-  setPlace(w, { label: 'نقطة على الخريطة (' + e.latlng.lat.toFixed(4) + '، ' + e.latlng.lng.toFixed(4) + ')', lat: e.latlng.lat, lon: e.latlng.lng, type: 'pin' });
+  setPlace(w, { lat: e.latlng.lat, lon: e.latlng.lng, type: 'pin' });
 });
 $('locate').onclick = () => {
-  if (!navigator.geolocation) { $('hint').textContent = 'المتصفح مش بيدعم تحديد الموقع.'; return; }
-  navigator.geolocation.getCurrentPosition((p) => setPlace('from', { label: 'موقعي الحالي', lat: p.coords.latitude, lon: p.coords.longitude, type: 'me' }), () => { $('hint').textContent = 'مقدرتش أحدد موقعك. اسمح للمتصفح بالوصول للموقع.'; }, { enableHighAccuracy: true, timeout: 10000 });
+  if (!navigator.geolocation) { $('hint').textContent = t('noGeo'); return; }
+  navigator.geolocation.getCurrentPosition((p) => setPlace('from', { lat: p.coords.latitude, lon: p.coords.longitude, type: 'me' }), () => { $('hint').textContent = t('geoFail'); }, { enableHighAccuracy: true, timeout: 10000 });
 };
 $('swap').onclick = () => { const f = state.from, t = state.to; setPlace('from', t); setPlace('to', f); };
 
 const gm = (a, b) => 'https://www.google.com/maps/dir/?api=1&origin=' + a.lat + ',' + a.lon + '&destination=' + b.lat + ',' + b.lon + '&travelmode=transit';
 function run() {
-  state.all = {}; for (const [k, , ag] of CATS) if (k !== 'walk') state.all[k] = net.plan(state.from, state.to, { allow: ag ? new Set(ag) : null });
+  state.all = {}; for (const [k, ag] of CATS) if (k !== 'walk') state.all[k] = net.plan(state.from, state.to, { allow: ag ? new Set(ag) : null });
   state.walk = walkInfo(); state.walkKey++;
   state.cat = 'fast'; state.results = state.all.fast; state.active = 0; render();
   $('gmaps').href = gm(state.from, state.to); $('gmaps').hidden = false;
@@ -997,35 +1109,34 @@ function draw(it) {
       L.polyline([a, b], { color: '#585254', weight: 3, dashArray: '6 6' }).addTo(layer);
     }
   }
-  it.pois.slice(0, 8).forEach((p) => L.circleMarker([p.lat, p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(p.ar).addTo(layer));
+  it.pois.slice(0, 8).forEach((p) => L.circleMarker([p.lat, p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(poiName(p)).addTo(layer));
   map.fitBounds(pts, { padding: [30, 30] });
 }
 
 const metroStops = net.stops.filter((x) => x.kind === 'm');
 const arPart = (n) => (n.includes(' / ') ? n.split(' / ')[0] : n);
 function nearestMetro(pt) { let best = null, bd = 1e12; for (const m of metroStops) { const d = haversine(pt.lat, pt.lon, m.lat, m.lon); if (d < bd) { bd = d; best = m; } } return best && { stop: best, d: bd }; }
-const walkTxt = (d) => { const m = d * 1.3; return Math.round(m) + ' متر (حوالي ' + Math.max(1, Math.round(m / 80)) + ' دقيقة مشي)'; };
+const walkTxt = (d) => { const m = d * 1.3; return t('walkTxt', num(Math.round(m)), num(Math.max(1, Math.round(m / 80)))); };
 function metroBox() {
   const a = nearestMetro(state.from), b = nearestMetro(state.to);
-  const row = (t, x) => '<div class="sub">' + t + ' <b>' + esc(arPart(x.stop.name)) + '</b>، ' + (x.d > 3000 ? 'بعيدة، حوالي ' + (x.d * 1.3 / 1000).toFixed(1) + ' كم' : walkTxt(x.d)) + '</div>';
-  return '<div class="card"><b>أقرب محطات مترو</b>' + row('ليك (عند البداية):', a) + row('للوجهة:', b) + '<div class="src">المسافات تقريبية بالمشي.</div></div>';
+  const nm = (x) => { const p = x.stop.name.split(' / '); return lang === 'ar' ? p[0] : (p[1] || p[0]); };
+  const row = (h, x) => '<div class="sub">' + h + ' <b>' + esc(nm(x)) + '</b>' + (lang === 'ar' ? '، ' : ', ') + (x.d > 3000 ? t('far', num((x.d * 1.3 / 1000).toFixed(1))) : walkTxt(x.d)) + '</div>';
+  return '<div class="card"><b>' + t('metroH') + '</b>' + row(t('metroFrom'), a) + row(t('metroTo'), b) + '<div class="src">' + t('approx') + '</div></div>';
 }
 function afterMetro(it) { // what to do after the last metro ride
   const rides = it.legs.filter((l) => l.type === 'ride'), last = rides[rides.length - 1];
   if (!last || last.agency !== 'METRO') return '';
   const st = net.stops[last.to], d = haversine(st.lat, st.lon, state.to.lat, state.to.lon);
-  let h = '<div class="sub">بعد ما تنزل: ' + (d <= 2500 ? 'تمشي حوالي ' + walkTxt(d) : 'المشي بعيد (' + (d * 1.3 / 1000).toFixed(1) + ' كم)');
+  let h = '<div class="sub">' + t('after') + (d <= 2500 ? t('afterWalk', walkTxt(d)) : t('afterFar', num((d * 1.3 / 1000).toFixed(1))));
   if (d > 400) {
     const mic = net.plan({ lat: st.lat, lon: st.lon }, state.to, { maxRides: 1, allow: new Set(['P_O_14', 'P_B_8', 'COOP']) }).find((r) => r.rides === 1);
-    if (mic) { const l = mic.legs.find((x) => x.type === 'ride'); h += '<br>أو تاخد ميكروباص بينادي على <bdi>' + esc(sn(net.patterns[l.pi].stops.slice(-1)[0])) + '</bdi> وتنزل عند <bdi>' + esc(sn(l.to)) + '</bdi>'; }
+    if (mic) { const l = mic.legs.find((x) => x.type === 'ride'); h += t('orMicro', esc(sn(net.patterns[l.pi].stops.slice(-1)[0])), esc(sn(l.to))); }
   }
   return h + '</div>';
 }
-const CATNOTE = { fast: 'كل أنواع المواصلات مع بعض.', metro: 'مترو بس.', bus: 'أتوبيس وميني باص هيئة النقل العام ومواصلات مصر بس.', micro: 'الميكروباص (عربية تويوتا) مالوش أرقام خطوط، بينادي على منطقة ويمشي أقصر طريق. المسارات هنا من مسح Transport for Cairo سنة 2019 وهي غير رسمية وممكن تكون اتغيرت.', walk: '' };
 function clearRoute() {
   state.results = []; state.all = {}; state.walk = null; $('results').innerHTML = ''; layer.clearLayers(); $('gmaps').hidden = true;
-  pins.clearLayers();
-  for (const w of ['from', 'to']) if (state[w]) L.circleMarker([state[w].lat, state[w].lon], { radius: 8, color: '#251f21', fillColor: w === 'from' ? '#251f21' : '#2f7d6d', fillOpacity: 1, weight: 2 }).bindTooltip(w === 'from' ? 'A' : 'B', { permanent: true, direction: 'top' }).addTo(pins);
+  drawPins();
 }
 function segDist(p, a, b) { // metres from point to segment, local flat projection; returns [dist, t]
   const k = Math.cos(a.lat * Math.PI / 180), X = (q) => [(q.lon - a.lon) * 111320 * k, (q.lat - a.lat) * 110540];
@@ -1044,50 +1155,67 @@ function walkInfo() {
 function renderWalk(out) {
   const w = state.walk, km = w.dist / 1000, kg = Number(localStorage.getItem('mw-kg')) || 70;
   const box = document.createElement('div'); box.className = 'card active';
-  const mins = Math.round(w.dist / 80), steps = Math.round(w.dist / 0.75), kcal = Math.round(0.73 * kg * km);
-  box.innerHTML = '<div class="head"><b>مشي من A إلى B</b></div><div class="sub">المسافة حوالي <b>' + (km < 1 ? Math.round(w.dist) + ' متر' : km.toFixed(1) + ' كم') + '</b></div>' +
-    '<div class="sub">الوقت حوالي <b>' + mins + ' دقيقة</b></div><div class="sub">الخطوات حوالي <b>' + steps.toLocaleString('ar-EG') + '</b> خطوة</div>' +
-    '<div class="sub">السعرات المحروقة حوالي <b>' + kcal + '</b> سعر</div>' +
-    (km > 8 ? '<div class="src">المسافة طويلة، المشي مش عملي غالبًا.</div>' : '');
+  const mn = Math.round(w.dist / 80), steps = Math.round(w.dist / 0.75), kcal = Math.round(0.73 * kg * km);
+  box.innerHTML = '<div class="head"><b>' + esc(t('walkTitle', placeLabel(state.from), placeLabel(state.to))) + '</b></div><div class="sub">' + t('dist') + ' <b>' + (km < 1 ? num(Math.round(w.dist)) + ' ' + t('mUnit') : num(km.toFixed(1)) + ' ' + t('kmUnit')) + '</b></div>' +
+    '<div class="sub">' + t('time') + ' <b>' + num(mn) + ' ' + t('minUnit') + '</b></div><div class="sub">' + t('steps') + ' <b>' + num(steps) + '</b> ' + t('stepUnit') + '</div>' +
+    '<div class="sub">' + t('kcal') + ' <b>' + num(kcal) + '</b> ' + t('kcalUnit') + '</div>' +
+    (km > 8 ? '<div class="src">' + t('longWalk') + '</div>' : '');
   out.appendChild(box);
   const fam = document.createElement('div'); fam.className = 'card';
-  fam.innerHTML = '<b>أماكن مشهورة على طريقك (لحد 400 متر من الخط)</b>' + (w.near.length ? '<ol>' + w.near.slice(0, 8).map((x) => '<li>' + esc(x.p.ar) + ' <span class="src">(حوالي ' + Math.round(x.d) + ' متر من الطريق)</span></li>').join('') + '</ol>' : '<div class="sub">مفيش أماكن مشهورة في بياناتنا قريبة من الخط ده.</div>');
+  fam.innerHTML = '<b>' + t('famH') + '</b>' + (w.near.length ? '<ol>' + w.near.slice(0, 8).map((x) => '<li>' + esc(poiName(x.p)) + ' <span class="src">' + t('famD', num(Math.round(x.d))) + '</span></li>').join('') + '</ol>' : '<div class="sub">' + t('famNone') + '</div>');
   out.appendChild(fam);
 }
+const poiName = (p) => (lang === 'ar' ? (isAr(p.ar) ? p.ar : p.en || p.ar) : p.en || p.ar);
 function drawWalk() {
   layer.clearLayers(); const w = state.walk;
   L.polyline([[state.from.lat, state.from.lon], [state.to.lat, state.to.lon]], { color: '#585254', weight: 4, dashArray: '6 6' }).addTo(layer);
-  w.near.slice(0, 8).forEach((x) => L.circleMarker([x.p.lat, x.p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(x.p.ar).addTo(layer));
+  w.near.slice(0, 8).forEach((x) => L.circleMarker([x.p.lat, x.p.lon], { radius: 6, color: '#b5651d', fillColor: '#f2b36b', fillOpacity: .9, weight: 1 }).bindTooltip(poiName(x.p)).addTo(layer));
   map.fitBounds([[state.from.lat, state.from.lon], [state.to.lat, state.to.lon]], { padding: [30, 30] });
+}
+function communityRoutes() {
+  const hubsNear = (pt) => Object.keys(HUBS).filter((k) => haversine(pt.lat, pt.lon, HUBS[k][2], HUBS[k][3]) <= HUBS[k][4] * 1000);
+  const F = hubsNear(state.from), T = hubsNear(state.to), hn = (k) => HUBS[k][lang === 'ar' ? 0 : 1];
+  const hits = [];
+  for (const r of COMM) { const fw = F.includes(r[0]) && T.includes(r[1]), bw = F.includes(r[1]) && T.includes(r[0]); if (fw || bw) hits.push({ r, rev: !fw }); }
+  let h = '<div class="card' + (hits.length ? '' : ' warn') + '"><b>' + t('commH') + '</b>';
+  if (!hits.length) h += '<div class="sub">' + esc(t('commNone', areaName(state.from), areaName(state.to))) + '</div>';
+  for (const { r, rev } of hits) {
+    const via = r[lang === 'ar' ? 3 : 4], src = SRC[r[2]];
+    h += '<div class="card"><b>' + esc(t('commRoute', hn(r[0]), hn(r[1]))) + '</b> <span class="src">' + t('commTag') + '</span>' + (via ? '<div class="sub">' + esc(via) + '</div>' : '') + (rev ? '<div class="src">' + t('commRev') + '</div>' : '') + '<div class="src">' + t('commSrc') + ' <a href="' + esc(src[2]) + '" target="_blank" rel="noopener">' + esc(src[lang === 'ar' ? 0 : 1]) + '</a></div></div>';
+  }
+  return h + '</div>';
 }
 function render() {
   const out = $('results'); out.innerHTML = '';
   const tabs = document.createElement('div'); tabs.className = 'rtabs';
-  for (const [k, name] of CATS) {
+  for (const [k] of CATS) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rt' + (k === state.cat ? ' on' : '');
-    b.textContent = k === 'walk' ? name : name + ' (' + (state.all[k] || []).length + ')';
+    b.textContent = k === 'walk' ? t('cats').walk : t('cats')[k] + ' (' + num((state.all[k] || []).length) + ')';
     b.onclick = () => { state.cat = k; state.results = state.all[k] || []; state.active = 0; render(); };
     tabs.appendChild(b);
   }
   out.appendChild(tabs);
-  if (CATNOTE[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = CATNOTE[state.cat]; out.appendChild(n); }
+  if (t('note')[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = t('note')[state.cat]; out.appendChild(n); }
   if (state.cat === 'walk') { renderWalk(out); drawWalk(); return; }
+  if (state.cat === 'metro') out.insertAdjacentHTML('beforeend', metroBox());
   if (!state.results.length) {
-    out.insertAdjacentHTML('beforeend', state.cat === 'fast' ? '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. جرب تبويب مشي أو زرار Google Maps أو ضيف الخط من تبويب "ضيف خط".</div>' : '<div class="card warn">مفيش طريق بالنوع ده بين النقطتين في البيانات. جرب تبويب تاني.</div>');
-    layer.clearLayers(); out.insertAdjacentHTML('beforeend', metroBox()); return;
+    const A = areaName(state.from), B = areaName(state.to);
+    const msg = state.cat === 'fast' ? t('emptyFast') : state.cat === 'micro' ? t('emptyMicro', A, B) : state.cat === 'bus' ? t('emptyBus', A, B) : t('emptyMetro', A, B);
+    out.insertAdjacentHTML('beforeend', '<div class="card warn">' + esc(msg) + '</div>');
+    layer.clearLayers(); if (state.cat === 'micro' || state.cat === 'fast') out.insertAdjacentHTML('beforeend', communityRoutes()); return;
   }
   state.results.forEach((it, i) => {
     const d = document.createElement('div'); d.className = 'card' + (i === state.active ? ' active' : '');
     const rides = it.legs.filter((l) => l.type === 'ride');
-    d.innerHTML = '<div class="head"><b>' + (i + 1) + '. حوالي ' + mins(it.minutes) + ' دقيقة</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? 'الأسرع' : 'الأسرع في التبويب') + '</span>' : '') + '</div>' +
-      (rides.length ? '<ol>' + rides.map((l) => '<li><b>' + esc(title(l)) + '</b><div class="sub">اركب من <bdi>' + esc(sn(l.from)) + '</bdi></div><div class="sub">وانزل عند <bdi>' + esc(sn(l.to)) + '</bdi> <span class="src">(' + l.nStops + ' محطة)</span></div>' + (MICRO.has(l.agency) ? '<div class="sub">بينادي على: <bdi>' + esc(sn(net.patterns[l.pi].stops.slice(-1)[0])) + '</bdi> <span class="src">(آخر الخط، مسار غير رسمي)</span></div>' : '') + '</li>').join('') + '</ol>' + afterMetro(it) : '<div class="sub">مشي بس، شوف تبويب مشي.</div>');
+    d.innerHTML = '<div class="head"><b>' + t('approxMin', i, num(mins(it.minutes))) + '</b>' + (i === 0 ? '<span class="ok">' + (state.cat === 'fast' ? t('fastest') : t('fastestTab')) + '</span>' : '') + '</div>' +
+      (rides.length ? '<ol>' + rides.map((l) => '<li><b>' + esc(title(l)) + '</b><div class="sub">' + t('ride') + ' <bdi>' + esc(sn(l.from)) + '</bdi></div><div class="sub">' + t('alight') + ' <bdi>' + esc(sn(l.to)) + '</bdi> <span class="src">' + t('nstops', num(l.nStops)) + '</span></div>' + (MICRO.has(l.agency) ? '<div class="sub">' + t('calls') + ' <bdi>' + esc(sn(net.patterns[l.pi].stops.slice(-1)[0])) + '</bdi> <span class="src">' + t('callsNote') + '</span></div>' : '') + '</li>').join('') + '</ol>' + afterMetro(it) : '<div class="sub">' + t('walkOnly') + '</div>');
     d.onclick = () => { state.active = i; render(); };
     out.appendChild(d);
   });
   draw(state.results[state.active]);
   const note = document.createElement('div'); note.className = 'src';
-  note.textContent = 'الوقت الكلي تقديري (مشي + انتظار + ركوب). بيانات الميكروباص والأتوبيس من 2019. مفيش أسعار.'; out.appendChild(note);
-  out.insertAdjacentHTML('beforeend', metroBox());
+  note.textContent = t('totalNote'); out.appendChild(note);
+  if (state.cat === 'micro') out.insertAdjacentHTML('beforeend', communityRoutes());
 }
 
 // tabs
@@ -1101,14 +1229,25 @@ document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => {
 const KEY = 'tareeqi-suggestions';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
 function renderSug() {
-  const l = load(); $('sug-list').innerHTML = l.length ? l.map((s, i) => '<div class="card"><b>' + esc(s.name) + '</b> <span class="src">(' + esc(s.type) + ') غير متحقق منه</span><div class="sub">من ' + esc(s.from) + ' إلى ' + esc(s.to) + '</div><div class="sub">' + esc(s.stops) + '</div><div class="sub">الأجرة: ' + esc(s.fare || '-') + '</div></div>').join('') : '<div class="sub">لسه مفيش اقتراحات محفوظة على الجهاز ده.</div>';
+  const l = load(); $('sug-list').innerHTML = l.length ? l.map((s, i) => '<div class="card"><b>' + esc(s.name) + '</b> <span class="src">(' + esc(s.type) + ') ' + t('unver') + '</span><div class="sub">' + t('sFrom') + ' ' + esc(s.from) + ' ' + t('sTo') + ' ' + esc(s.to) + '</div><div class="sub">' + esc(s.stops) + '</div><div class="sub">' + t('fare') + ': ' + esc(s.fare || '-') + '</div></div>').join('') : '<div class="sub">' + t('noSug') + '</div>';
 }
 $('sug-save').onclick = () => {
   const g = (id) => $(id).value.trim(), s = { type: g('s-type'), name: g('s-name'), from: g('s-from'), to: g('s-to'), stops: g('s-stops'), fare: g('s-fare'), status: 'unverified', at: new Date().toISOString() };
-  if (!s.name || !s.from || !s.to) { $('sug-msg').textContent = 'اكتب الاسم والبداية والنهاية على الأقل.'; return; }
-  const l = load(); l.push(s); localStorage.setItem(KEY, JSON.stringify(l)); ['s-name', 's-from', 's-to', 's-stops', 's-fare'].forEach((id) => $(id).value = ''); $('sug-msg').textContent = 'اتحفظ على الجهاز كـ "غير متحقق منه".'; renderSug();
+  if (!s.name || !s.from || !s.to) { $('sug-msg').textContent = t('needSug'); return; }
+  const l = load(); l.push(s); localStorage.setItem(KEY, JSON.stringify(l)); ['s-name', 's-from', 's-to', 's-stops', 's-fare'].forEach((id) => $(id).value = ''); $('sug-msg').textContent = t('saved'); renderSug();
 };
-$('sug-copy').onclick = () => { const t = JSON.stringify(load(), null, 2); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => $('sug-msg').textContent = 'اتنسخت.', () => { $('sug-box').value = t; $('sug-box').hidden = false; $('sug-msg').textContent = 'انسخ النص من الخانة.'; }); };
+$('sug-copy').onclick = () => { const txt = JSON.stringify(load(), null, 2); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => $('sug-msg').textContent = t('copied'), () => { $('sug-box').value = txt; $('sug-box').hidden = false; $('sug-msg').textContent = t('copyBox'); }); };
 renderSug();
-$('about-stats').textContent = net.patterns.length + ' اتجاه، ' + net.stops.length + ' موقف ومحطة، ' + net.pois.length + ' مكان مشهور، ' + net.areas.length + ' منطقة.';
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = t(e.dataset.i); });
+  document.querySelectorAll('[data-ph]').forEach((e) => { e.placeholder = t(e.dataset.ph); });
+  $('lang-btn').textContent = t('toggle');
+  $('about-stats').textContent = t('about', num(net.patterns.length), num(net.stops.length), num(net.pois.length), num(net.areas.length), num(COMM.length));
+  for (const w of ['from', 'to']) if (state[w]) $(w + '-in').value = placeLabel(state[w]);
+  renderSug(); drawPins();
+  if (state.from && state.to) { const c = state.cat; state.walk = state.walk && walkInfo(); state.results = state.all[c] || []; render(); }
+}
+$('lang-btn').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('mw-lang', lang); applyLang(); };
+applyLang();
 </script></body></html>
