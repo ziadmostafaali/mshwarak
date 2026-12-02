@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مشوارك</title>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مشوارك</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2f7d6d"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="mobile-web-app-capable" content="yes">
 <style>/* required styles */
 
 .leaflet-pane,
@@ -1557,4 +1557,6 @@ Object.assign(D.en, { aboutMin: (n) => 'about ' + n + ' min', home: 'Home', work
   fareNone: 'Fare: not stated in the source.', fareMine: (x) => 'Your fare: about ' + x + ' EGP (from you, saved on this phone, approximate)', farePh: 'Fare you paid (EGP)', fareSave: 'Save',
   repLink: 'Report a mistake or correction', repTitle: (a, b) => 'Correction: ' + a + ' - ' + b, repBody: 'What is wrong, and what is right (stop name, streets, fare, last departure)?' });
 applyLang();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
