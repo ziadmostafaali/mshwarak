@@ -1098,13 +1098,25 @@ function suggest(which) {
   const had = state[which]; state[which] = null; box.innerHTML = '';
   if (had || state.results.length || state.walk) clearRoute();
   $('hint').textContent = q.length >= 2 ? t('choose') : '';
-  const res = net.search(q, 6, lang);
+  const q2 = frToAr(q), nq2 = nz(q2.replace(/^(?:محطة|محطه)\s+/, '').trim());
+  let res = net.search(q2, 8, lang); if (q2 !== q) for (const r of net.search(q, 6, lang)) if (!res.some((z) => z.lat === r.lat && z.lon === r.lon && z.label === r.label)) res.push(r);
+  if (nq2.length >= 2) {
+    const pre = [];
+    const dt = /^(?:وسط بلد|وسط قاهره)$/.test(nq2) ? downtownPlace() : null; if (dt) pre.push(dt);
+    for (const [a, k] of Object.entries(HUB_ALIAS)) if (k && nz(a) === nq2) pre.push(hubPlace(k));
+    for (const k of hubKeys) if (hubNames(k).some((n) => n.length >= 2 && (n === nq2 || n.startsWith(nq2) || n.split(' ').some((w) => w.startsWith(nq2) && nq2.length >= 3)))) pre.push(hubPlace(k));
+    const ex = res.filter((r) => [r.ar, r.en].filter(Boolean).map(nz).includes(nq2));
+    res = [...pre, ...ex, ...res.filter((r) => !ex.includes(r))].filter((r, i, arr) => arr.findIndex((z) => placeLabel(z) === placeLabel(r)) === i).slice(0, 7);
+  }
   for (const r of res) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sug';
     b.innerHTML = '<span dir="auto">' + esc(placeLabel(r)) + '</span><small>' + t('kind')[r.type] + '</small>';
     b.onclick = () => { box.innerHTML = ''; $('hint').textContent = ''; setPlace(which, r); };
     box.appendChild(b);
   }
+  if (q.trim().length >= 3) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sug osm'; b.innerHTML = '<span dir="auto">' + esc(t('osmSearch', q.trim())) + '</span><small>OpenStreetMap</small>';
+    b.onclick = async () => { b.disabled = true; b.firstChild.textContent = '…'; const r = await resolvePlace(q).catch(() => null); if (r && r.osm) { box.innerHTML = ''; $('hint').textContent = ''; setPlace(which, r); } else { b.firstChild.textContent = t('osmNone'); } };
+    box.appendChild(b); }
 }
 for (const w of ['from', 'to']) {
   $(w + '-in').addEventListener('input', () => suggest(w));
@@ -1340,11 +1352,11 @@ function bindBrt() { $('brt-a').onchange = (e) => { state.brtA = +e.target.value
 // rule-based assistant: answers only from the data inside this page
 function addBub(txt, me, html) { const d = document.createElement('div'); d.className = 'bub' + (me ? ' me' : ''); if (html) d.innerHTML = txt; else d.textContent = txt; $('ask-log').appendChild(d); $('ask-log').scrollTop = 1e9; return d; }
 const nz = (s) => normalizeArabic(s);
-const FR = { men: 'من', min: 'من', mn: 'من', le: 'إلى', ela: 'إلى', ila: 'إلى', lel: 'إلى', ezay: 'ازاي', ezzay: 'ازاي', izay: 'ازاي', ezai: 'ازاي', aroh: 'اروح', arooh: 'اروح', rooh: 'اروح', awsal: 'اوصل', awsl: 'اوصل', ana: '', '3ayez': 'عايز', '3ayz': 'عايز', aiz: 'عايز', ayez: 'عايز', 'ar5as': 'أرخص', arkhas: 'أرخص', arkhas_: 'أرخص', akrab: 'اقرب', 'a2rab': 'اقرب', 'ye3ny': '', kam: 'كام', bkam: 'بكام', ugra: 'اجرة', agra: 'اجرة', metro: 'مترو', mikrobas: 'ميكروباص', microbus: 'ميكروباص', monorail: 'مونوريل', brt: 'ترددي', tagamoa: 'التجمع', 'tagamo3': 'التجمع', tagamo: 'التجمع', ramses: 'رمسيس', ramsis: 'رمسيس', abbasia: 'العباسية', abasia: 'العباسية', maadi: 'المعادي', tahrir: 'التحرير', haram: 'الهرم', giza: 'الجيزة', nasr: 'نصر', rehab: 'الرحاب', madinaty: 'مدينتي', shorouk: 'الشروق', heliopolis: 'مصر الجديدة', mohandseen: 'المهندسين', zamalek: 'الزمالك', ataba: 'العتبة', shobra: 'شبرا', helwan: 'حلوان', moneeb: 'المنيب', mokattam: 'المقطم', airport: 'مطار القاهرة', square: 'ميدان', mall: 'مول', station: 'محطة', matar: 'المطار', mashi: 'مشي', amshi: 'امشي' };
+const FR = { men: 'من', min: 'من', mn: 'من', le: 'إلى', ela: 'إلى', ila: 'إلى', lel: 'إلى', ezay: 'ازاي', ezzay: 'ازاي', izay: 'ازاي', ezai: 'ازاي', aroh: 'اروح', arooh: 'اروح', rooh: 'اروح', awsal: 'اوصل', awsl: 'اوصل', ana: '', '3ayez': 'عايز', '3ayz': 'عايز', aiz: 'عايز', ayez: 'عايز', 'ar5as': 'أرخص', arkhas: 'أرخص', arkhas_: 'أرخص', akrab: 'اقرب', 'a2rab': 'اقرب', 'ye3ny': '', kam: 'كام', bkam: 'بكام', ugra: 'اجرة', agra: 'اجرة', metro: 'مترو', mikrobas: 'ميكروباص', microbus: 'ميكروباص', monorail: 'مونوريل', brt: 'ترددي', tagamoa: 'التجمع', 'tagamo3': 'التجمع', tagamo: 'التجمع', ramses: 'رمسيس', ramsis: 'رمسيس', abbasia: 'العباسية', abasia: 'العباسية', maadi: 'المعادي', tahrir: 'التحرير', haram: 'الهرم', giza: 'الجيزة', nasr: 'نصر', rehab: 'الرحاب', madinaty: 'مدينتي', shorouk: 'الشروق', heliopolis: 'مصر الجديدة', mohandseen: 'المهندسين', zamalek: 'الزمالك', ataba: 'العتبة', shobra: 'شبرا', helwan: 'حلوان', moneeb: 'المنيب', mokattam: 'المقطم', airport: 'مطار القاهرة', square: 'ميدان', mall: 'مول', station: 'محطة', matar: 'المطار', mashi: 'مشي', shubra: 'شبرا', shobra: 'شبرا', kheima: 'الخيمة', kheima_: '', october: 'اكتوبر', dokki: 'الدقي', zahraa: 'زهراء', agouza: 'العجوزة', mohandesin: 'المهندسين', attaba: 'العتبة', sadat: 'السادات', downtown_: '',  amshi: 'امشي' };
 const hasLatin = (x) => /[a-z]/i.test(x) && !/[\u0600-\u06FF]/.test(x);
 function frToAr(x) { // Franglish / Latin-letter Arabic -> Arabic words (only known words; the rest stays as typed)
   if (!hasLatin(x)) return x;
-  let t0 = x.toLowerCase().replace(/[؟?!.،,]+/g, ' ').replace(/\bel\s+/g, '').replace(/\bal\s+/g, '').replace(/\bnew cairo\b|\bfifth settlement\b/g, 'التجمع الخامس').replace(/\bnasr city\b/g, 'مدينة نصر').replace(/(\S+)\s+square\b/g, 'ميدان $1').replace(/\bdowntown\b/g, 'وسط البلد').replace(/\bcairo airport\b/g, 'مطار القاهرة');
+  let t0 = x.toLowerCase().replace(/[؟?!.،,]+/g, ' ').replace(/\bel\s+/g, '').replace(/\bal\s+/g, '').replace(/\bnew cairo\b|\bfifth settlement\b/g, 'التجمع الخامس').replace(/\bnasr city\b/g, 'مدينة نصر').replace(/(\w+)\s+square\b/g, (m, w) => (w in FR ? 'ميدان ' + w : m)).replace(/\bdowntown\b/g, 'وسط البلد').replace(/\bcairo airport\b/g, 'مطار القاهرة');
   return t0.split(/\s+/).filter(Boolean).map((w) => (w in FR ? FR[w] : w)).join(' ').replace(/\s+/g, ' ').trim();
 }
 const lev = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
@@ -1357,7 +1369,7 @@ function findPlace(q, strict) {
   const nq = nz(q);
   for (const [a, k] of Object.entries(HUB_ALIAS)) if (k && nz(a) === nq) return hubPlace(k);
   for (const k of hubKeys) if (hubNames(k).some((n) => n === nq || (nq.length >= 4 && n.split(' ').includes(nq)))) return hubPlace(k);
-  const rs = net.search(q, 6, lang), hit = rs.find((r) => nz(r.label).includes(nq));
+  const rs = net.search(q, 6, lang), hit = rs.find((r) => nz((r.ar || '') + ' ' + (r.en || '') + ' ' + r.label).includes(nq));
   if (hit) return hit;
   if (strict) return null;
   // fuzzy: nearest known name (typos, missing words)
@@ -1375,16 +1387,17 @@ async function geocode(q) { // live OpenStreetMap lookup for places not in our o
   const sp = q.replace(/\s+و(?=ال)/g, ' و '), key = nz(sp).replace(/[\sو]/g, ''), vars = [sp, 'شارع ' + sp]; const sp2 = sp.replace(/ه(?=\s|$)/g, 'ة'); if (sp2 !== sp) vars.splice(1, 0, sp2);
   let res = null;
   for (const v of vars) {
-    try { await geoWait(); const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=ar&bounded=1&viewbox=31.0,30.35,31.85,29.7&q=' + encodeURIComponent(v)); const j = await r.json();
-      const okName = (y) => nz(y.display_name.split(/[,،]/)[0]).replace(/[\sو]/g, '').replace(/^شارع/, '').startsWith(key.replace(/^شارع/, '')), isSt = /^شارع/.test(v), streetOk = /^\s*شارع/.test(q) || /و(?=ال)/.test(q), x = !isSt ? j.find((y) => okName(y) && y.class !== 'highway' && !/^\s*شارع/.test(y.display_name)) : (streetOk ? j.find(okName) : null);
+    try { await geoWait(); const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=ar&bounded=1&viewbox=30.7,30.4,31.85,29.6&q=' + encodeURIComponent(v)); const j = await r.json();
+      const okName = (y) => nz(y.display_name.split(/[,،]/)[0]).replace(/[\sو]/g, '').replace(/^شارع/, '').startsWith(key.replace(/^شارع/, '')), isSt = /^شارع/.test(v), streetOk = /^\s*شارع/.test(q) || /و(?=ال)/.test(q), rk = (y) => ({ place: 0, boundary: 1, railway: 2, aeroway: 2, amenity: 3, tourism: 4, building: 5, leisure: 5, shop: 5 }[y.class] ?? 9), fpk = (y) => nz(y.display_name.split(/[,،]/)[0]).replace(/[\sو]/g, '').replace(/^شارع/, ''), ex = (y) => (fpk(y) === key.replace(/^شارع/, '') ? 0 : 1), pick = (arr) => arr.map((y, i) => [y, i]).sort((a, b) => ex(a[0]) - ex(b[0]) || rk(a[0]) - rk(b[0]) || a[1] - b[1]).map((z) => z[0])[0], bad = (y) => y.type === 'artwork' || y.class === 'highway' && !streetOk, x = !isSt ? pick(j.filter((y) => okName(y) && y.class !== 'highway' && y.type !== 'artwork' && !/^\s*شارع/.test(y.display_name))) : (streetOk ? pick(j.filter(okName)) : null);
       if (x) { const parts = x.display_name.split(/[,،]/).map((z) => z.trim()); res = { lat: +x.lat, lon: +x.lon, type: 'area', ar: parts[0], en: parts[0], label: parts[0], osm: true, where: parts.slice(1, 3).join('، ') }; break; } } catch (e) { break; }
   }
   geoCache.set(q, res); return res;
 }
-const isExact = (r, q) => { if (!r) return false; const n = nz(r.label || ''), nq = nz(q.replace(/^(في|ف|عند|منطقه|منطقة|محطة|محطه)\s+/, '').trim()); return r.hub || n === nq; };
+const isExact = (r, q) => { if (!r) return false; const n = nz(r.label || ''), n2 = [r.ar, r.en].filter(Boolean).map(nz), nq = nz(q.replace(/^(في|ف|عند|منطقه|منطقة|محطة|محطه)\s+/, '').trim()); return r.hub || r.alias || n === nq || n2.includes(nq); };
+const downtownPlace = () => { const td = findPlace('ميدان التحرير', true); return td ? Object.assign({}, td, { alias: true, label: lang === 'ar' ? 'وسط البلد (ميدان التحرير)' : 'Downtown (Tahrir Square)', ar: 'وسط البلد (ميدان التحرير)', en: 'Downtown (Tahrir Square)' }) : null; };
 async function resolvePlace(q0) {
-  const q = frToAr(q0);
-  if (/^(?:وسط بلد|وسط القاهره|وسط قاهره)$/.test(nz(q).replace(/^(?:في|ف|عند)\s+/, '').trim())) { const td = findPlace('ميدان التحرير', true); if (td) return Object.assign({}, td, { label: 'وسط البلد (ميدان التحرير)', ar: 'وسط البلد (ميدان التحرير)', en: 'Downtown (Tahrir Square)' }); }
+  const q = frToAr(q0).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/^(?:في\s+)?(?:6|السادس من)\s*(?:اكتوبر|أكتوبر)$|^(?:اكتوبر|أكتوبر|october)$/i, 'السادس من اكتوبر').replace(/^(?:ال)?مطار$/, 'مطار القاهرة');
+  if (/^(?:وسط بلد|وسط القاهره|وسط قاهره)$/.test(nz(q).replace(/^(?:في|ف|عند)\s+/, '').trim())) { const td = downtownPlace(); if (td) return td; }
   const loc = findPlace(q, true);
   if (loc && isExact(loc, q)) return loc;
   const osm = /\S/.test(q) && q.trim().split(/\s+/).length <= 5 ? await geocode(q.replace(/^(في|ف|عند|شارع|محطة|محطه)\s+/, '')) : null;
@@ -1395,8 +1408,9 @@ function parseTrip(q) {
   let m = q.match(/(?:ازاي|إزاي|عايز|عاوز|اريد|أريد)?\s*(?:اروح|أروح|هروح|هاروح|رايح|اوصل|أوصل|go to|get to)\s+(?:ل|لـ|الى|إلى)?\s*(.+?)\s+(?:من|from)\s+(.+)/i);
   if (m) return [m[2], [m[1]]];
   m = q.match(/(?:من|from)\s+(.+?)\s+(?:إلى|الى|to|->|←)\s+(.+)/i); if (m) return [m[1], [m[2]]];
-  m = q.match(/(?:من)\s+(.+?)\s+ل\s*(\S.*)/); if (m) return [m[1], [m[2], 'ل' + m[2]]];
+  m = q.match(/(?:من)\s+(.+?)\s+ل\s*(\S.*)/); if (m) return [m[1], [m[2], 'ل' + m[2], 'ا' + m[2]]];
   m = q.match(/(.+?)\s+(?:إلى|الى|to|->|←)\s+(.+)/i); if (m) return [m[1], [m[2]]];
+  m = q.match(/^(?!from\b)(.+?)\s+from\s+(.+)$/i); if (m) return [m[2], [m[1]]];
   m = q.match(/(?:اروح|أروح|هروح|هاروح|رايح|اوصل|أوصل|go to|get to|to)\s+(?:ل|لـ|الى|إلى)?\s*(.+)/i); if (m) return [null, [m[1]]];
   return null;
 }
@@ -1445,22 +1459,24 @@ function placeInfo(pl) { // a bare place name: show routes through it and ask wh
   h += t('askFromOrTo') + '<br><span class="chip" data-fill="' + esc(t('askFromWord') + ' ' + nm + ' ' + t('askToWord') + ' ') + '">' + esc(t('askFromWord') + ' ' + nm) + '</span><span class="chip" data-fill="' + esc(t('askFromWord') + ' ') + '" data-to="' + esc(nm) + '">' + esc(t('askToWord') + ' ' + nm) + '</span>';
   return h;
 }
-async function answer(qRaw) {
-  const q = nz(qRaw), trip = parseTrip(qRaw), cheap = /ارخص|أرخص|اوفر|اقل|ارخ|اقتصاد|cheap|least|lowest|save/i.test(qRaw) || /ارخص|اوفر|اقل تكلف/.test(q);
+async function answer(qRaw0) {
+  const qRaw = qRaw0.replace(/\b(?:how (?:do|can|should) i|how to|i (?:want|need|would like) to|please|the way to|what is the way to|which way to)\b/gi, ' ').replace(/\bthe\s+/gi, '').replace(/\s+/g, ' ').trim();
+  const q = nz(qRaw), trip = parseTrip(qRaw), cheap = /رخيص|ارخص|أرخص|اوفر|اقل|ارخ|اقتصاد|cheap|least|lowest|save/i.test(qRaw) || /ارخص|اوفر|اقل تكلف/.test(q);
   const stripCheap = (x) => x && x.replace(/^(?:أرخص|ارخص|اوفر|أوفر)\s+(?:طريق|مواصله|مواصلة)\s*/i, '').trim();
   if (state.askTo && !trip) { const m = qRaw.match(/^(?:من\s+)?(.+)$/); const dest = state.askTo; state.askTo = null; if (m) { const a0 = await resolvePlace(m[1]), b0 = await resolvePlace(dest); if (a0 && b0) return tripAnswer(a0, b0, cheap); } }
-  if (trip) {
+  if (trip && !/اقرب|أقرب|nearest|closest/i.test(frToAr(qRaw))) {
     let fromTxt = trip[0] && stripCheap(trip[0]), a = fromTxt ? await resolvePlace(fromTxt) : null, b = null, toTxt = trip[1][0];
-    for (const c of trip[1]) { const r = await resolvePlace(c); if (r && (!b || nz(placeLabel(r)).includes(nz(c)))) { b = r; toTxt = c; if (nz(placeLabel(r)).includes(nz(c))) break; } }
+    for (const c of trip[1]) { const r = await resolvePlace(c); const lbl = (x) => nz((x.ar || '') + ' ' + (x.en || '') + ' ' + placeLabel(x)); if (r && (!b || lbl(r).includes(nz(c)))) { b = r; toTxt = c; if (lbl(r).includes(nz(c))) break; } }
     if (!trip[0]) { if (!b) return t('askNoPlace', trip[1][0]); a = state.from; if (!a) return placeInfo(b); }
     if (!a) return t('askNoPlace', trip[0]); if (!b) return t('askNoPlace', toTxt);
     return tripAnswer(a, b, cheap, /امشي|مشي|walk/i.test(frToAr(qRaw)));
   }
   const qa = frToAr(qRaw);
-  if (/كام|بكام|سعر|اسعار|أسعار|اجره|أجرة|اجرة|تعريفه|تعريفة|how much|price|fare/i.test(qa) && !/مونوريل|ترددي|monorail|brt/i.test(qa)) { if (/مترو|metro/i.test(qa)) return t('askFareMetro'); if (/ميكروباص|مكروباص|ميني|اتوبيس|أتوبيس|باص|bus/i.test(qa)) return t('askFareMicro'); return t('askCheapGen', num(MONO_FARE[0][1]), num(BRT_FARE[0][1])); }
+  if (/كام|بكام|سعر|اسعار|أسعار|اجره|أجرة|اجرة|تعريفه|تعريفة|how much|price|fare/i.test(qa) && !/مونوريل|ترددي|monorail|brt|بي ار تي/i.test(qa)) { if (/مترو|metro/i.test(qa)) return t('askFareMetro'); if (/ميكروباص|مكروباص|ميني|اتوبيس|أتوبيس|باص|bus/i.test(qa)) return t('askFareMicro'); return t('askCheapGen', num(MONO_FARE[0][1]), num(BRT_FARE[0][1])); }
   if (/اقرب|أقرب|nearest|closest/i.test(qa)) { const rest = qa.split(/\s+/).filter((w) => !/^(اقرب|أقرب|محطة|محطه|مترو|موقف|ميكروباص|مونوريل|monorail|nearest|closest|metro|station|stop|ل|لـ|من|عند|في|to|from|near|the|is|where)$/i.test(w)).map((w) => w.replace(/^لل(?=\S{2})/, 'ال').replace(/^ل(?=\S{3})/, '')).join(' '); let ref = state.from; let named = null; if (rest.length > 2) { const pl2 = await resolvePlace(rest); if (pl2) { ref = pl2; named = placeLabel(pl2); } }
     if (/مونوريل|monorail/i.test(qa) && ref) { let bm = null, bd = 1e12; for (const m of MONO) { const d = haversine(ref.lat, ref.lon, m[2], m[3]); if (d < bd) { bd = d; bm = m; } } return t('askNearMono', named || t('hereWord'), bm[lang === 'ar' ? 0 : 1], num(Math.round(bd))); } if (ref) { const m = nearestMetro(ref); if (m) return t('askNearMetroQ', named || t('hereWord'), stopLabel(m.stop.i), num(Math.round(m.d))); } return t('askNearHow'); }
   if (/اخر|آخر|مواعيد|ميعاد|امتى|متى|last (bus|microbus|train)|schedule|timetable/i.test(qa) && /ميكروباص|اتوبيس|أتوبيس|باص|مترو|bus|microbus|metro/i.test(qa)) return t('askNoSched');
+  if (/ترددي|brt|بي ار تي|بى ار تى/i.test(qa) && /كام|بكام|سعر|اسعار|أسعار|اجره|أجرة|اجرة|تعريفه|تعريفة|how much|price|fare/i.test(qa)) return t('askBrtFares', BRT_FARE.map((f) => t('askMonoBand', num(f[0]), num(f[1]))).join(lang === 'ar' ? '، ' : '; '));
   if (/مونوريل|monorail/i.test(qa) && /كام|بكام|سعر|اسعار|أسعار|اجره|أجرة|اجرة|تعريفه|تعريفة|how much|price|fare/i.test(qa)) return t('askMonoFares', MONO_FARE.map((f) => t('askMonoBand', num(f[0]), num(f[1]))).join(lang === 'ar' ? '، ' : '; '));
   if (/مونوريل|monorail/i.test(qa) && /بيروح|بتروح|فين|محطات|stations|where|stops/i.test(qa)) return t('askMonoStations', MONO.map((m) => m[lang === 'ar' ? 0 : 1]).join(lang === 'ar' ? '، ' : ', '));
   if (/ترددي|brt/i.test(qRaw)) { return '<b>' + t('brtName') + '</b><br>' + t('askBrtHow'); }
@@ -1471,7 +1487,7 @@ async function answer(qRaw) {
   if (cheap) return t('askCheapGen', num(MONO_FARE[0][1]), num(BRT_FARE[0][1]));
   return t('askHelp');
 }
-async function ask() { const v = $('ask-in').value.trim(); if (!v) return; $('ask-in').value = ''; addBub(v, true); const wait = addBub('…', false); let a; try { a = await answer(v); } catch (e) { a = t('askHelp'); } wait.innerHTML = a; $('ask-log').scrollTop = 1e9; }
+async function ask() { const v = $('ask-in').value.trim(); if (!v) return; $('ask-in').value = ''; addBub(v, true); const wait = addBub('…', false); let a; const L0 = lang; if (hasLatin(v)) lang = 'en'; try { a = await answer(v); } catch (e) { a = t('askHelp'); } lang = L0; wait.innerHTML = a; $('ask-log').scrollTop = 1e9; }
 $('ask-fab').onclick = () => { $('ask').hidden = false; $('ask-fab').hidden = true; if (!$('ask-log').children.length) { addBub(t('askHello') + '<br>' + ['askEx1', 'askEx2', 'askEx3'].map((k) => '<span class="chip" data-q="' + esc(t(k)) + '">' + esc(t(k)) + '</span>').join(''), false, true); } };
 $('ask-x').onclick = () => { $('ask').hidden = true; $('ask-fab').hidden = false; };
 $('ask-go').onclick = ask; $('ask-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
@@ -1596,4 +1612,10 @@ Object.assign(D.en, { askNoSched: 'Timetables and last departures are not in our
 
 Object.assign(D.ar, { hereWord: 'بدايتك', askNearMetroQ: (p, st, d) => 'أقرب محطة مترو لـ ' + p + ': ' + st + ' (حوالي ' + d + ' متر، خط مستقيم).', askNearMono: (p, st, d) => 'أقرب محطة مونوريل لـ ' + p + ': ' + st + ' (حوالي ' + d + ' متر، خط مستقيم).' });
 Object.assign(D.en, { hereWord: 'your start', askNearMetroQ: (p, st, d) => 'Nearest metro station to ' + p + ': ' + st + ' (about ' + d + ' m, straight line).', askNearMono: (p, st, d) => 'Nearest monorail station to ' + p + ': ' + st + ' (about ' + d + ' m, straight line).' });
+
+Object.assign(D.ar, { osmSearch: (q) => 'دوّر على "' + q + '" في الخريطة (OpenStreetMap)', osmNone: 'مش لاقي المكان ده على الخريطة' });
+Object.assign(D.en, { osmSearch: (q) => 'Search "' + q + '" on the map (OpenStreetMap)', osmNone: 'Not found on the map' });
+
+Object.assign(D.ar, { askBrtFares: (l) => 'أجرة الأتوبيس الترددي حسب عدد المحطات (الأهرام والمصري اليوم): ' + l + '. افتح تبويب الترددي واختار المحطتين.' });
+Object.assign(D.en, { askBrtFares: (l) => 'BRT fare by number of stations (Al-Ahram and Al-Masry Al-Youm): ' + l + '. Open the BRT tab and pick the two stations.' });
 </script></body></html>
