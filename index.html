@@ -1072,10 +1072,9 @@ function render() {
   out.appendChild(tabs);
   if (CATNOTE[state.cat]) { const n = document.createElement('div'); n.className = 'src'; n.textContent = CATNOTE[state.cat]; out.appendChild(n); }
   if (state.cat === 'walk') { renderWalk(out); drawWalk(); return; }
-  out.insertAdjacentHTML('beforeend', metroBox());
   if (!state.results.length) {
     out.insertAdjacentHTML('beforeend', state.cat === 'fast' ? '<div class="card warn">مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. جرب تبويب مشي أو زرار Google Maps أو ضيف الخط من تبويب "ضيف خط".</div>' : '<div class="card warn">مفيش طريق بالنوع ده بين النقطتين في البيانات. جرب تبويب تاني.</div>');
-    layer.clearLayers(); return;
+    layer.clearLayers(); out.insertAdjacentHTML('beforeend', metroBox()); return;
   }
   state.results.forEach((it, i) => {
     const d = document.createElement('div'); d.className = 'card' + (i === state.active ? ' active' : '');
@@ -1088,6 +1087,7 @@ function render() {
   draw(state.results[state.active]);
   const note = document.createElement('div'); note.className = 'src';
   note.textContent = 'الوقت الكلي تقديري (مشي + انتظار + ركوب). بيانات الميكروباص والأتوبيس من 2019. مفيش أسعار.'; out.appendChild(note);
+  out.insertAdjacentHTML('beforeend', metroBox());
 }
 
 // tabs
