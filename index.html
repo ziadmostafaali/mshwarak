@@ -983,7 +983,7 @@ const D = {
     emptyFast: 'مفيش طريق في البيانات بين النقطتين (بحد أقصى تغييرين). غالبًا البيانات ناقصة هنا. جرب تبويب مشي أو زرار Google Maps أو ضيف الخط من تبويب "ضيف خط".', emptyBus: (a, b) => 'مفيش أتوبيس أو ميني باص من ' + a + ' إلى ' + b + ' في بياناتنا.', emptyMetro: (a, b) => 'مفيش مترو يوصل بين ' + a + ' و' + b + ' في بياناتنا.',
     emptyMicro: (a, b) => 'مفيش ميكروباص من ' + a + ' إلى ' + b + ' في بياناتنا. ده معناه إن بياناتنا ناقصة، مش إن مفيش ميكروباص.',
     commH: 'خطوط ميكروباص من مصادر المجتمع (غير رسمية)', commNone: (a, b) => 'لسه مفيش خط منشور له مصدر بين ' + a + ' و' + b + ' في قاعدتنا. ده مش معناه إن مفيش ميكروباص، معناه إننا لسه ملقيناش مصدر. تقدر تضيفه من تبويب "ضيف خط".', commRoute: (a, b) => 'ميكروباص من ' + a + ' إلى ' + b, commRev: 'المصدر بيذكر الخط ده من الموقف اللي في الأول. الاتجاه العكسي غالبًا موجود بس مش مذكور.', commSrc: 'المصدر:', commTag: 'غير رسمي، من قائمة منشورة',
-    metroH: 'أقرب محطات مترو', metroFrom: 'عند البداية:', metroTo: 'عند الوجهة:', far: (k) => 'بعيدة، حوالي ' + k + ' كم مشي', walkTxt: (m, mn) => m + ' متر (حوالي ' + mn + ' دقيقة مشي)', approx: 'المسافات تقريبية بالمشي.',
+    metroH: 'أقرب محطات مترو', metroFrom: 'عند البداية:', metroTo: 'عند الوجهة:', far: (k) => 'مفيش محطة قريبة، أقرب واحدة على بعد حوالي ' + k + ' كم', walkTxt: (m, mn) => m + ' متر (حوالي ' + mn + ' دقيقة مشي)', approx: 'المسافات تقريبية بالمشي.', monoH: 'مونوريل شرق النيل (مدينة نصر والقاهرة الجديدة)', monoT: 'ويكيبيديا بتقول إنه افتتح للركاب في 6 مايو 2026. محطاته في القاهرة الجديدة: وان ناينتي، المستشفى الجوي، النرجس، المستثمرين، اللوتس، جولدن سكوير، بيت الوطن. ومحطاته في مدينة نصر: استاد القاهرة (بيتقابل مع مترو الخط 3)، هشام بركات، جامعة الأزهر، الحي السابع، المشير أحمد إسماعيل، جيهان السادات، المشير طنطاوي. لسه مش محسوب في حساب الطرق عندنا لأننا ملقيناش إحداثيات موثقة لمحطاته.', monoS: 'المصدر: ويكيبيديا، مونوريل القاهرة',
     after: 'بعد ما تنزل: ', afterWalk: (w) => 'تمشي حوالي ' + w, afterFar: (k) => 'المشي بعيد (' + k + ' كم)', orMicro: (c, d) => '<br>أو تاخد ميكروباص بينادي على <bdi>' + c + '</bdi> وتنزل عند <bdi>' + d + '</bdi>',
     walkTitle: (a, b) => 'مشي من ' + a + ' إلى ' + b, dist: 'المسافة حوالي', time: 'الوقت حوالي', steps: 'الخطوات حوالي', kcal: 'السعرات المحروقة حوالي', mUnit: 'متر', kmUnit: 'كم', minUnit: 'دقيقة', stepUnit: 'خطوة', kcalUnit: 'سعر', longWalk: 'المسافة طويلة، المشي مش عملي غالبًا.',
     famH: 'أماكن مشهورة على طريقك (لحد 400 متر من الخط)', famNone: 'مفيش أماكن مشهورة في بياناتنا قريبة من الخط ده.', famD: (d) => '(حوالي ' + d + ' متر من الطريق)',
@@ -1002,7 +1002,7 @@ const D = {
     emptyFast: 'No route in our data between these two places (up to 2 changes). The data is probably incomplete here. Try the Walk tab, the Google Maps button, or add the line from "Add a line".', emptyBus: (a, b) => 'No bus or minibus from ' + a + ' to ' + b + ' in our data.', emptyMetro: (a, b) => 'No metro connecting ' + a + ' and ' + b + ' in our data.',
     emptyMicro: (a, b) => 'No microbus from ' + a + ' to ' + b + ' in our data. That means our data is incomplete, not that no microbus exists.',
     commH: 'Microbus routes from community sources (unofficial)', commNone: (a, b) => 'We have no sourced route between ' + a + ' and ' + b + ' yet. That does not mean there is no microbus, only that we have not found a source. You can add it from "Add a line".', commRoute: (a, b) => 'Microbus from ' + a + ' to ' + b, commRev: 'The source lists this line from the first terminal. The reverse direction likely exists but is not stated.', commSrc: 'Source:', commTag: 'Unofficial, from a published list',
-    metroH: 'Nearest metro stations', metroFrom: 'Near your start:', metroTo: 'Near your destination:', far: (k) => 'far, about ' + k + ' km on foot', walkTxt: (m, mn) => m + ' m (about ' + mn + ' min on foot)', approx: 'Walking distances are approximate.',
+    metroH: 'Nearest metro stations', metroFrom: 'Near your start:', metroTo: 'Near your destination:', far: (k) => 'no station nearby, the closest is about ' + k + ' km away', walkTxt: (m, mn) => m + ' m (about ' + mn + ' min on foot)', approx: 'Walking distances are approximate.', monoH: 'East Nile Monorail (Nasr City and New Cairo)', monoT: 'Wikipedia says it opened to passengers on 6 May 2026. New Cairo stations: One Ninety, Air Force Hospital, El-Nargus, Investors, Al-Lotus, Golden Square, Biet El-Watan. Nasr City stations: Cairo Stadium (connects to Metro Line 3), Hesham Barakat, Al Azhar University, 7th District, Marshal Ahmed Ismail, Jehan Sadat, Marshal Tantawi. It is not in our route planner yet because we have no verified coordinates for its stations.', monoS: 'Source: Wikipedia, Cairo Monorail',
     after: 'After you get off: ', afterWalk: (w) => 'walk about ' + w, afterFar: (k) => 'walking is far (' + k + ' km)', orMicro: (c, d) => '<br>or take a microbus calling out <bdi>' + c + '</bdi> and get off at <bdi>' + d + '</bdi>',
     walkTitle: (a, b) => 'Walk from ' + a + ' to ' + b, dist: 'Distance about', time: 'Time about', steps: 'Steps about', kcal: 'Calories burned about', mUnit: 'm', kmUnit: 'km', minUnit: 'min', stepUnit: 'steps', kcalUnit: 'kcal', longWalk: 'Long distance, walking is probably not practical.',
     famH: 'Landmarks along your way (within 400 m of the line)', famNone: 'No landmarks in our data near this line.', famD: (d) => '(about ' + d + ' m from the way)',
@@ -1120,8 +1120,8 @@ const walkTxt = (d) => { const m = d * 1.3; return t('walkTxt', num(Math.round(m
 function metroBox() {
   const a = nearestMetro(state.from), b = nearestMetro(state.to);
   const nm = (x) => { const p = x.stop.name.split(' / '); return lang === 'ar' ? p[0] : (p[1] || p[0]); };
-  const row = (h, x) => '<div class="sub">' + h + ' <b>' + esc(nm(x)) + '</b>' + (lang === 'ar' ? '، ' : ', ') + (x.d > 3000 ? t('far', num((x.d * 1.3 / 1000).toFixed(1))) : walkTxt(x.d)) + '</div>';
-  return '<div class="card"><b>' + t('metroH') + '</b>' + row(t('metroFrom'), a) + row(t('metroTo'), b) + '<div class="src">' + t('approx') + '</div></div>';
+  const row = (h, x) => '<div class="sub">' + h + ' <b>' + esc(nm(x)) + '</b>' + (lang === 'ar' ? '، ' : ', ') + (x.d > 5000 ? t('far', num((x.d * 1.3 / 1000).toFixed(1))) : walkTxt(x.d)) + '</div>';
+  return '<div class="card"><b>' + t('metroH') + '</b>' + row(t('metroFrom'), a) + row(t('metroTo'), b) + '<div class="src">' + t('approx') + '</div></div><div class="card"><b>' + t('monoH') + '</b><div class="sub">' + t('monoT') + '</div><div class="src"><a href="https://en.wikipedia.org/wiki/Cairo_Monorail" target="_blank" rel="noopener">' + t('monoS') + '</a></div></div>';
 }
 function afterMetro(it) { // what to do after the last metro ride
   const rides = it.legs.filter((l) => l.type === 'ride'), last = rides[rides.length - 1];
@@ -1155,10 +1155,9 @@ function walkInfo() {
 function renderWalk(out) {
   const w = state.walk, km = w.dist / 1000, kg = Number(localStorage.getItem('mw-kg')) || 70;
   const box = document.createElement('div'); box.className = 'card active';
-  const mn = Math.round(w.dist / 80), steps = Math.round(w.dist / 0.75), kcal = Math.round(0.73 * kg * km);
+  const mn = Math.round(w.dist / 80);
   box.innerHTML = '<div class="head"><b>' + esc(t('walkTitle', placeLabel(state.from), placeLabel(state.to))) + '</b></div><div class="sub">' + t('dist') + ' <b>' + (km < 1 ? num(Math.round(w.dist)) + ' ' + t('mUnit') : num(km.toFixed(1)) + ' ' + t('kmUnit')) + '</b></div>' +
-    '<div class="sub">' + t('time') + ' <b>' + num(mn) + ' ' + t('minUnit') + '</b></div><div class="sub">' + t('steps') + ' <b>' + num(steps) + '</b> ' + t('stepUnit') + '</div>' +
-    '<div class="sub">' + t('kcal') + ' <b>' + num(kcal) + '</b> ' + t('kcalUnit') + '</div>' +
+    '<div class="sub">' + t('time') + ' <b>' + num(mn) + ' ' + t('minUnit') + '</b></div>' +
     (km > 8 ? '<div class="src">' + t('longWalk') + '</div>' : '');
   out.appendChild(box);
   const fam = document.createElement('div'); fam.className = 'card';
